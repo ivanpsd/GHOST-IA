@@ -302,6 +302,10 @@ def varrer():
         inv = carregar()
         novos = mesclar(inv, achados)
         _salvar(inv)
+    try:
+        _registrar_presenca(inv, achados)
+    except Exception as e:
+        print(f"\n[REDE]: presença não registrada ({e!r}).")
     _ultima.update(t=time.time(), duracao=round(time.time() - t0, 1), rede=f"{rede} (este PC: {meu_ip})")
     return inv, novos
 
@@ -744,10 +748,18 @@ def tipo_aparelho(a, gateway=None):
         return "camera"
     if nome.strip():
         return "computador"
+    fab = (fabricante(a.get("mac")) or "").upper()
+    if re.search(r"INTELBRAS|HIKVISION|DAHUA|ZHEJIANG", fab):
+        return "camera"
+    if re.search(r"MAC PRIVADO|APPLE|SAMSUNG|MOTOROLA|XIAOMI|HUAWEI|OPPO|VIVO MOBILE|REALME|LG ELECTRONICS", fab):
+        return "celular"
+    if re.search(r"HEWLETT|EPSON|BROTHER|KYOCERA|LEXMARK|CANON|RICOH|XEROX", fab):
+        return "impressora"
     return "desconhecido"
 
 
 GRUPO_DO_TIPO = {"computador": "Sem departamento", "desconhecido": "Não identificados", "servidor": "Servidores",
+                 "celular": "Celulares",
                  "impressora": "Impressoras", "camera": "Câmeras", "roteador": "Roteador"}
 def dados_mapa():
     """Tudo o que o mapa da rede desenha: internet, roteador, aparelhos (com grupo, tipo, estado) e agentes."""
@@ -858,7 +870,9 @@ def iniciar(falar=None, ocupado=None):
                 inv, novos = varrer()
                 avisar = [inv[m] for m in novos if not mac_aleatorio(m)]
                 if avisar and AVISAR_NOVOS and not primeira and falar and not (ocupado and ocupado()):
-                    nomes = ", ".join(f"{nome_exibicao(a)} ({a.get('ip')})" for a in avisar[:3])
+                    nomes = ", ".join(f"{nome_exibicao(a)} ({a.get('ip')}"
+                                      + (f", {fabricante(a.get('mac'))}" if fabricante(a.get("mac")) else "") + ")"
+                                      for a in avisar[:3])
                     falar(f"Senhor, apareceu {'um aparelho novo' if len(avisar) == 1 else f'{len(avisar)} aparelhos novos'}"
                           f" na rede: {nomes}.")
                 try:
@@ -868,6 +882,10 @@ def iniciar(falar=None, ocupado=None):
                 except Exception:
                     pass
                 primeira = False
+                garantir_oui()
+                _podar_presenca()
+                if auditoria_vencida():                # 1x por semana, em segundo plano (~1 min, só leitura)
+                    threading.Thread(target=auditar, args=(falar,), daemon=True, name="auditoria").start()
             except Exception as e:
                 if repr(e) != ultimo_erro:            # sem rede (PC suspenso): registra uma vez, não a cada 15 min
                     print(f"\n[REDE]: varredura falhou ({e!r}).")
@@ -1173,3 +1191,268 @@ def texto_impressoras():
                       + (f"; ALERTA: {', '.join(r['erros'])}" if r["erros"] else ""))
     return "\n".join(linhas)
 
+
+
+# =============================================================
+# 12. SEGURANÇA DA REDE — SÓ LEITURA (nada é alterado em nenhum aparelho)
+#     - fabricante pelo MAC (lista pública do IEEE, baixada 1x e guardada em dados/oui.json)
+#     - situação de cada aparelho: conhecido / suspeito / (sem marcação = desconhecido)
+#     - presença: quem entrou e saiu da rede (dados/rede_presenca.jsonl, guarda 30 dias)
+#     - auditoria: portas de risco abertas em cada aparelho (só testa se a porta ATENDE; não loga, não ataca)
+# =============================================================
+ARQ_OUI = caminhos.dado("oui.json")
+URL_OUI = "https://standards-oui.ieee.org/oui/oui.txt"
+ARQ_PRESENCA = caminhos.dado("rede_presenca.jsonl")
+ARQ_AUDITORIA = caminhos.dado("rede_auditoria.json")
+PRESENCA_DIAS = 30
+AUSENTE_VARREDURAS = 2           # só registra "saiu" depois de 2 varreduras seguidas sem o aparelho (evita ruído)
+AUDITORIA_DIAS = 7               # auditoria automática 1x por semana
+SITUACOES = ("conhecido", "suspeito")
+
+# porta -> (serviço, nível, por que importa / o que fazer)
+PORTAS_RISCO = {
+    23: ("Telnet", "alto", "Acesso remoto sem criptografia: senha trafega aberta. Desative o Telnet no aparelho."),
+    21: ("FTP", "alto", "Transferência sem criptografia. Desative ou troque por SFTP."),
+    3389: ("Área de trabalho remota (RDP)", "alto",
+           "Alvo nº 1 de invasões. Deixe desligado ou restrito ao TI, com senha forte e bloqueio de tentativas."),
+    5900: ("VNC", "alto", "Controle remoto, muitas vezes sem senha forte. Desative ou proteja."),
+    445: ("Compartilhamento de arquivos (SMB)", "medio",
+          "Normal em servidor de arquivos; em PC comum, desative o compartilhamento se não usa (vetor de ransomware)."),
+    139: ("NetBIOS", "medio", "Protocolo antigo de compartilhamento. Desative se não precisa."),
+    1433: ("Banco de dados SQL Server", "medio", "Banco exposto na rede: libere só para quem precisa (firewall)."),
+    3306: ("Banco de dados MySQL", "medio", "Banco exposto na rede: libere só para quem precisa (firewall)."),
+    5432: ("Banco de dados PostgreSQL", "medio", "Banco exposto na rede: libere só para quem precisa (firewall)."),
+    22: ("SSH", "baixo", "Acesso remoto criptografado. Confirme que a senha é forte (ou use chave)."),
+    80: ("Painel web (HTTP)", "baixo", "Painel sem criptografia. Confirme que não usa a senha de fábrica."),
+    8080: ("Painel web alternativo", "baixo", "Painel sem criptografia. Confirme que não usa a senha de fábrica."),
+    9100: ("Impressão direta", "baixo", "Qualquer um na rede imprime direto. Normal em impressora; estranho em PC."),
+    554: ("Vídeo RTSP", "baixo", "Câmera/gravador transmitindo vídeo. Confirme senha forte no aparelho."),
+    37777: ("Gravador de câmeras", "baixo", "Porta do gravador. Confirme senha forte e firmware atualizado."),
+}
+NIVEL_ORDEM = {"alto": 0, "medio": 1, "baixo": 2}
+
+_oui = {"dados": None, "baixando": False}
+_presenca = {"anterior": None, "ausencias": {}}
+_auditoria_rodando = threading.Event()
+
+
+# ---------------------------------------------------------------- fabricante (funções puras + cache)
+def ler_oui(texto):
+    """Lista do IEEE ('A4-5E-60   (hex)\t\tApple, Inc.') -> {'a45e60': 'Apple, Inc.'} (função pura)."""
+    tabela = {}
+    for m in re.finditer(r"^([0-9A-F]{2})-([0-9A-F]{2})-([0-9A-F]{2})\s+\(hex\)\s+(.+?)\s*$", texto, re.M):
+        tabela[(m.group(1) + m.group(2) + m.group(3)).lower()] = m.group(4).strip()[:60]
+    return tabela
+
+
+def _baixar_oui():
+    import urllib.request
+    try:
+        with urllib.request.urlopen(URL_OUI, timeout=60) as r:
+            tabela = ler_oui(r.read().decode("utf-8", "replace"))
+        if len(tabela) > 1000:
+            arquivo.salvar_json(ARQ_OUI, tabela, indent=None)
+            _oui["dados"] = tabela
+            print(f"\n[REDE]: lista de fabricantes atualizada ({len(tabela)} prefixos).")
+    except Exception as e:
+        print(f"\n[REDE]: não consegui baixar a lista de fabricantes ({e.__class__.__name__}); tento depois.")
+    finally:
+        _oui["baixando"] = False
+
+
+def garantir_oui():
+    """Baixa a lista de fabricantes 1x (chamado pela varredura automática, nunca no meio de uma resposta)."""
+    if not os.path.exists(ARQ_OUI) and not _oui["baixando"]:
+        _oui["baixando"] = True
+        threading.Thread(target=_baixar_oui, daemon=True, name="oui").start()
+
+
+def fabricante(mac, tabela=None):
+    """Fabricante pelo começo do MAC. MAC aleatório = celular/notebook com MAC privado (função pura com tabela)."""
+    mac = (mac or "").lower()
+    if mac_aleatorio(mac):
+        return "MAC privado (celular/notebook)"
+    if tabela is None:
+        if _oui["dados"] is None:
+            _oui["dados"] = arquivo.ler_json(ARQ_OUI, {}) or {}
+        tabela = _oui["dados"]
+    return tabela.get(re.sub(r"[^0-9a-f]", "", mac)[:6])
+
+
+# ---------------------------------------------------------------- situação (conhecido / suspeito)
+def marcar_situacao(mac, situacao):
+    """situacao: 'conhecido', 'suspeito' ou '' (tira a marcação). Só muda o inventário do Ghost."""
+    with _trava:
+        inv = carregar()
+        a = inv.get(mac)
+        if a is None:
+            return None
+        if situacao in SITUACOES:
+            a["situacao"] = situacao
+        else:
+            a.pop("situacao", None)
+        _salvar(inv)
+    return a
+
+
+def desconhecido(a):
+    """Sem marcação de conhecido/suspeito e sem apelido/responsável = ninguém disse o que é."""
+    return not a.get("situacao") and not (a.get("apelido") or a.get("responsavel"))
+
+
+# ---------------------------------------------------------------- presença (quem entrou / saiu)
+def eventos_presenca(anterior, atual, ausencias, limite=AUSENTE_VARREDURAS):
+    """Compara duas varreduras (conjuntos de MAC). Devolve (entraram, saíram) e atualiza 'ausencias'.
+    'Saiu' só depois de 'limite' varreduras seguidas sem o aparelho (função pura sobre os argumentos)."""
+    if anterior is None:
+        return [], []
+    entraram = sorted(m for m in atual - anterior if ausencias.pop(m, 0) == 0)
+    for m in atual:
+        ausencias.pop(m, None)
+    sairam = []
+    for m in anterior | set(ausencias):
+        if m in atual:
+            continue
+        ausencias[m] = ausencias.get(m, 0) + 1
+        if ausencias[m] == limite:
+            sairam.append(m)
+    return entraram, sorted(sairam)
+
+
+def _registrar_presenca(inv, achados):
+    atual = set(achados)
+    anterior = _presenca["anterior"]
+    _presenca["anterior"] = atual | {m for m, n in _presenca["ausencias"].items() if n < AUSENTE_VARREDURAS}
+    entraram, sairam = eventos_presenca(anterior, atual, _presenca["ausencias"])
+    agora = round(time.time())
+    for mac, ev in [(m, "entrou") for m in entraram] + [(m, "saiu") for m in sairam]:
+        a = inv.get(mac, {})
+        arquivo.acrescentar_jsonl(ARQ_PRESENCA, {"t": agora, "mac": mac, "ip": a.get("ip"), "nome": nome_exibicao(a),
+                                                 "evento": ev, "desconhecido": desconhecido(a)})
+
+
+def presenca_recente(horas=24, limite=60):
+    corte = time.time() - horas * 3600
+    itens = [e for e in arquivo.ler_jsonl(ARQ_PRESENCA) if e.get("t", 0) >= corte]
+    return itens[-limite:][::-1]
+
+
+def _podar_presenca():
+    corte = time.time() - PRESENCA_DIAS * 86400
+    itens = arquivo.ler_jsonl(ARQ_PRESENCA)
+    if itens and itens[0].get("t", 0) < corte:
+        arquivo.salvar_texto(ARQ_PRESENCA, "".join(json.dumps(e, ensure_ascii=False) + "\n"
+                                                    for e in itens if e.get("t", 0) >= corte))
+
+
+# ---------------------------------------------------------------- auditoria de portas
+def _porta_aberta(ip, porta, tempo=0.6):
+    try:
+        with socket.create_connection((ip, porta), tempo):
+            return True
+    except OSError:
+        return False
+
+
+def achados_de(a, portas, tipo):
+    """Portas abertas de um aparelho -> riscos com recomendação (função pura).
+    Ajusta pelo tipo: impressão direta (9100) é normal em impressora; painel web em câmera/gravador fica 'medio'."""
+    achados = []
+    for p in portas:
+        servico, nivel, porque = PORTAS_RISCO[p]
+        if p == 9100 and tipo == "impressora":
+            continue
+        if p in (80, 8080) and tipo == "camera":
+            nivel = "medio"
+        if p == 445 and tipo == "servidor":
+            nivel, porque = "baixo", "Servidor de arquivos: esperado. Confirme permissões por pasta e backup."
+        achados.append({"mac": a.get("mac"), "ip": a.get("ip"), "nome": nome_exibicao(a), "porta": p,
+                        "servico": servico, "nivel": nivel, "recomendacao": porque})
+    return achados
+
+
+def auditar(falar=None):
+    """Testa as portas de risco em todos os aparelhos ligados. Leva ~1 min. Guarda em dados/rede_auditoria.json."""
+    if _auditoria_rodando.is_set():
+        return None
+    _auditoria_rodando.set()
+    try:
+        t0, gw = time.time(), gateway()
+        alvos = [a for a in carregar().values() if a.get("ip") and online(a)]
+        pares = [(a, p) for a in alvos for p in PORTAS_RISCO]
+        with ThreadPoolExecutor(32) as ex:
+            abertas = list(ex.map(lambda par: _porta_aberta(par[0]["ip"], par[1]), pares))
+        por_aparelho = {}
+        for (a, p), aberta in zip(pares, abertas, strict=True):
+            if aberta:
+                por_aparelho.setdefault(a["mac"], (a, []))[1].append(p)
+        achados = [x for a, ps in por_aparelho.values() for x in achados_de(a, sorted(ps), tipo_aparelho(a, gw))]
+        achados.sort(key=lambda x: (NIVEL_ORDEM[x["nivel"]], x["nome"]))
+        resultado = {"t": round(time.time()), "duracao": round(time.time() - t0), "aparelhos": len(alvos),
+                     "achados": achados}
+        arquivo.salvar_json(ARQ_AUDITORIA, resultado)
+        altos = sum(1 for x in achados if x["nivel"] == "alto")
+        print(f"\n[SEGURANÇA]: auditoria: {len(alvos)} aparelhos, {len(achados)} pontos de atenção ({altos} altos).")
+        if falar and altos:
+            falar(f"Senhor, a auditoria da rede encontrou {altos} risco{'s' if altos > 1 else ''} alto"
+                  f"{'s' if altos > 1 else ''}. Os detalhes estão no painel, em Rede e Segurança.")
+        return resultado
+    finally:
+        _auditoria_rodando.clear()
+
+
+def auditoria():
+    return arquivo.ler_json(ARQ_AUDITORIA, None)
+
+
+def auditoria_vencida(agora=None):
+    r = auditoria()
+    return not r or (agora or time.time()) - r.get("t", 0) > AUDITORIA_DIAS * 86400
+
+
+# ---------------------------------------------------------------- resumo para o painel e para a IA
+def dados_seguranca():
+    agora, gw = time.time(), gateway()
+    inv = carregar()
+    aparelhos = []
+    for mac, a in inv.items():
+        aparelhos.append({"mac": mac, "ip": a.get("ip"), "nome": nome_exibicao(a), "nome_rede": a.get("nome"),
+                          "responsavel": a.get("responsavel"), "departamento": a.get("departamento"),
+                          "fabricante": fabricante(mac), "tipo": tipo_aparelho(a, gw), "ligado": online(a, agora),
+                          "situacao": a.get("situacao") or ("desconhecido" if desconhecido(a) else "identificado"),
+                          "critico": bool(a.get("critico")), "primeira_vez": a.get("primeira_vez"),
+                          "ultima_vez": a.get("ultima_vez")})
+    aparelhos.sort(key=lambda x: (not x["ligado"], x["situacao"] != "suspeito", x["situacao"] != "desconhecido",
+                                  x["nome"].lower()))
+    aud = auditoria()
+    achados = (aud or {}).get("achados", [])
+    ligados = [x for x in aparelhos if x["ligado"]]
+    return {"gerado": agora, "aparelhos": aparelhos,
+            "resumo": {"total": len(aparelhos), "ligados": len(ligados),
+                       "desconhecidos_ligados": sum(1 for x in ligados if x["situacao"] == "desconhecido"),
+                       "suspeitos": sum(1 for x in aparelhos if x["situacao"] == "suspeito"),
+                       "novos_24h": sum(1 for x in aparelhos if agora - (x["primeira_vez"] or 0) < 86400),
+                       "riscos": {n: sum(1 for x in achados if x["nivel"] == n) for n in ("alto", "medio", "baixo")}},
+            "auditoria": {"t": (aud or {}).get("t"), "rodando": _auditoria_rodando.is_set(), "achados": achados},
+            "presenca": presenca_recente(), "internet": ultima_internet()}
+
+
+def texto_seguranca():
+    """Para a IA (leitura): situação de segurança da rede em poucas linhas."""
+    d = dados_seguranca()
+    r, aud = d["resumo"], d["auditoria"]
+    linhas = [f"{r['ligados']} aparelhos ligados de {r['total']} conhecidos pelo Ghost; "
+              f"{r['desconhecidos_ligados']} ligados sem identificação; {r['suspeitos']} marcados como suspeitos; "
+              f"{r['novos_24h']} novos nas últimas 24 h."]
+    if aud["t"]:
+        linhas.append(f"Auditoria de {datetime.fromtimestamp(aud['t']):%d/%m %H:%M}: {r['riscos']['alto']} riscos altos, "
+                      f"{r['riscos']['medio']} médios, {r['riscos']['baixo']} baixos.")
+        linhas += [f"- [{x['nivel']}] {x['nome']} ({x['ip']}): {x['servico']} aberto. {x['recomendacao']}"
+                   for x in aud["achados"][:8]]
+    else:
+        linhas.append("Auditoria de portas ainda não foi feita.")
+    sem_id = [x for x in d["aparelhos"] if x["ligado"] and x["situacao"] == "desconhecido"][:6]
+    if sem_id:
+        linhas.append("Ligados sem identificação: " + "; ".join(
+            f"{x['nome']} ({x['ip']}, {x['fabricante'] or 'fabricante desconhecido'})" for x in sem_id))
+    return "\n".join(linhas)

@@ -5,6 +5,7 @@ import urllib.request
 import pytest
 
 from ghost.nucleo import painel
+from tests.conftest import windows
 
 
 def test_contadores_e_falas():
@@ -71,3 +72,62 @@ def test_pedido_de_print():
     assert a._pedido_de_print(a.normalizar("Quero print do monitor 1"))
     assert not a._pedido_de_print(a.normalizar("imprime o relatório"))
     assert not a._pedido_de_print(a.normalizar("como tirar print no Excel?"))
+
+
+def test_resumo_saude_calcula_percentual_e_modelos():
+    from ghost.nucleo import painel
+    r = painel.resumo_saude({"dia": "2026-12-10", "comandos": 20, "comandos_locais": 15, "ia_respostas": 5,
+                             "cota_estourada": 2, "modelo:groq": 4, "modelo:gemini": 1})
+    assert r["pct_local"] == 75 and r["cota_estourada"] == 2 and r["modelos"] == {"groq": 4, "gemini": 1}
+    assert painel.resumo_saude({"dia": "x"})["pct_local"] is None
+
+
+@windows
+def test_rotas_novas_chat_seguranca_memoria_saude(tmp_path, monkeypatch):
+    import json
+    import urllib.request
+
+    from ghost.automacao import automacoes
+    from ghost.ia import memoria
+    from ghost.nucleo import painel
+    from ghost.servicos import rede
+    monkeypatch.setattr(rede, "ARQUIVO", str(tmp_path / "rede.json"))
+    monkeypatch.setattr(rede, "ARQ_PRESENCA", str(tmp_path / "presenca.jsonl"))
+    monkeypatch.setattr(rede, "ARQ_AUDITORIA", str(tmp_path / "auditoria.json"))
+    monkeypatch.setattr(rede, "gateway", lambda: None)
+    monkeypatch.setattr(memoria, "ARQUIVO", str(tmp_path / "memoria.json"))
+    monkeypatch.setattr(automacoes, "ARQ_ENSINADOS", str(tmp_path / "ensinados.json"))
+    monkeypatch.setattr(painel, "ARQ_SAUDE", str(tmp_path / "saude.jsonl"))
+    memoria._salvar_fatos([{"texto": "gosta de café", "data": "2026-12-01"}])
+    automacoes.ensinar("mapa", "mostrar o link neural da rede")
+    rede._salvar({"aa-bb-cc-00-00-01": {"mac": "aa-bb-cc-00-00-01", "ip": "10.0.0.5", "nome": "PC1",
+                                         "ultima_vez": 9e12, "primeira_vez": 1}})
+    recebidos = []
+    painel.definir_entrada(recebidos.append)
+    monkeypatch.setattr(painel, "PORTA", 0)
+    monkeypatch.setattr(painel, "_coletar", lambda: None)
+    painel.iniciar(abrir=False)
+    base = painel.endereco().split("/?")[0] + "/"
+    token = painel.endereco().split("t=")[1]
+
+    def get(rota):
+        with urllib.request.urlopen(f"{base}{rota}?t={token}", timeout=5) as r:
+            return json.loads(r.read())
+
+    def post(rota, corpo):
+        req = urllib.request.Request(f"{base}{rota}?t={token}", data=json.dumps(corpo).encode(), method="POST",
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return json.loads(r.read())
+
+    assert post("chat", {"texto": "oi Ghost"}) == {"ok": True}
+    assert recebidos[-1] == {"texto": "oi Ghost", "origem": "celular", "aparelho": "painel"}
+    s = get("seguranca")
+    assert s["resumo"]["ligados"] == 1 and s["aparelhos"][0]["situacao"] == "desconhecido"
+    assert post("seguranca/marcar", {"mac": "aa-bb-cc-00-00-01", "situacao": "conhecido"}) == {"ok": True}
+    assert get("seguranca")["aparelhos"][0]["situacao"] == "conhecido"
+    m = get("memoria")
+    assert m["fatos"][0]["texto"] == "gosta de café" and m["comandos"] == [{"frase": "mapa", "faz": "mostrar o link neural da rede"}]
+    assert post("memoria/esquecer", {"texto": "gosta de café"}) == {"ok": True} and memoria.carregar_fatos() == []
+    assert post("comandos/esquecer", {"frase": "mapa"}) == {"ok": True} and automacoes.ensinados() == {}
+    assert isinstance(get("saude")["dias"], list)

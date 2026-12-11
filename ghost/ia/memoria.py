@@ -98,6 +98,20 @@ def texto_para_prompt(pergunta=""):
     return ("\n\nMEMÓRIA DE LONGO PRAZO (fatos que você aprendeu sobre o usuário em conversas anteriores; "
             "use quando forem relevantes, sem citá-los à toa):\n" + linhas)
 
+def esquecer(texto):
+    """Apaga um fato pelo texto exato (botão da aba Memória). True se apagou."""
+    with _trava:
+        try:
+            fatos = _carregar_sem_trava()
+        except arquivo.ArquivoCorrompido:
+            return False
+        restantes = [f for f in fatos if f["texto"] != texto]
+        if len(restantes) == len(fatos):
+            return False
+        _salvar_fatos(restantes)
+    print(f"\n[MEMÓRIA]: esqueci (pelo painel) -> {texto}")
+    return True
+
 def _ler_json(texto):
     try:
         return json.loads(texto)

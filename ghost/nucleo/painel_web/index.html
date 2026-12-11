@@ -48,7 +48,8 @@ header {
   margin: 0; font: 700 26px/1 var(--f-titulo); letter-spacing: .32em; color: var(--ouro);
   text-shadow: 0 0 18px rgba(255, 106, 26, .45);
 }
-.marca span { font: italic 14px var(--f-texto); color: var(--apagado); }
+.marca span { font: italic 14px var(--f-texto); color: var(--apagado); max-width: 24vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1400px) { header .so-largo, .marca span { display: none; } }
 .pilula {
   display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px;
   border: 1px solid var(--fio-forte); font: 600 12px var(--f-titulo); letter-spacing: .14em; text-transform: uppercase;
@@ -206,21 +207,138 @@ main {
   .marca h1 { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .barra > b { transition: none; } }
+
+/* =================== CENTRAL: navegação por abas =================== */
+.app { display: grid; grid-template-columns: 76px minmax(0, 1fr); min-height: 100%; }
+.trilho { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 16px 8px; border-right: 1px solid var(--fio); background: linear-gradient(180deg, #120d09, #0b0806); }
+.trilho .sigla { font: 700 18px var(--f-titulo); color: var(--ouro); letter-spacing: .1em; margin-bottom: 14px;
+  text-shadow: 0 0 14px rgba(255,106,26,.5); }
+.trilho button { width: 60px; display: grid; justify-items: center; gap: 3px; padding: 9px 2px; border-radius: 8px; cursor: pointer;
+  background: transparent; border: 1px solid transparent; color: var(--apagado); font: 600 9.5px var(--f-titulo); letter-spacing: .08em;
+  text-transform: uppercase; position: relative; }
+.trilho button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.trilho button:hover { color: var(--cinza-quente); background: rgba(232,176,75,.06); }
+.trilho button[aria-selected=true] { color: var(--ouro); border-color: var(--fio-forte); background: rgba(232,176,75,.09);
+  box-shadow: 0 0 18px rgba(255,106,26,.12) inset; }
+.trilho button:focus-visible { outline: 2px solid var(--brasa); outline-offset: 2px; }
+.trilho .selo { position: absolute; top: 4px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  background: var(--sangue); color: #fff; font: 600 10px/16px var(--f-numero); letter-spacing: 0; }
+.aba[hidden] { display: none !important; }
+.aba { display: grid; gap: 14px; align-content: start; }
+.atencao { display: flex; flex-wrap: wrap; gap: 8px; }
+.atencao:empty { display: none; }
+.alerta-chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 6px; font-size: 13.5px;
+  border: 1px solid rgba(224,80,58,.45); background: rgba(224,80,58,.08); color: var(--cinza-quente); cursor: pointer; }
+.alerta-chip.medio { border-color: rgba(255,106,26,.45); background: rgba(255,106,26,.07); }
+.alerta-chip.ok { border-color: rgba(143,191,159,.4); background: rgba(143,191,159,.07); cursor: default; }
+.alerta-chip b { font-family: var(--f-numero); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kpi { background: linear-gradient(180deg, var(--tabua-2), var(--tabua)); border: 1px solid var(--fio); border-radius: 8px; padding: 12px 14px; }
+.kpi .n { font: 600 28px/1.1 var(--f-numero); font-variant-numeric: tabular-nums; }
+.kpi .r { font-size: 12.5px; color: var(--apagado); }
+.kpi.mal .n { color: var(--sangue); } .kpi.atento .n { color: var(--brasa); } .kpi.bem .n { color: var(--verdete); }
+.titulo-aba { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.titulo-aba h2 { margin: 0; font: 700 20px var(--f-titulo); letter-spacing: .2em; color: var(--ouro); text-transform: uppercase; }
+.titulo-aba .sub { color: var(--apagado); font-style: italic; margin-right: auto; }
+.filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+.filtro { background: transparent; border: 1px solid var(--fio); color: var(--apagado); border-radius: 999px; padding: 5px 12px;
+  font: 600 11px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.filtro[aria-pressed=true] { background: var(--ouro); color: var(--obsidiana); border-color: var(--ouro); }
+input.busca { background: var(--obsidiana); border: 1px solid var(--fio-forte); color: var(--cinza-quente); border-radius: 6px;
+  padding: 7px 10px; font: 14px var(--f-texto); min-width: 200px; }
+.tabela-wrap { overflow-x: auto; }
+table.grade { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.grade th { text-align: left; font: 600 10.5px var(--f-titulo); letter-spacing: .14em; text-transform: uppercase; color: var(--apagado);
+  padding: 6px 8px; border-bottom: 1px solid var(--fio-forte); white-space: nowrap; }
+.grade td { padding: 7px 8px; border-bottom: 1px solid var(--fio); vertical-align: middle; }
+.grade tr:hover td { background: rgba(232,176,75,.04); }
+.grade .mono { font: 12.5px var(--f-numero); color: var(--apagado); white-space: nowrap; }
+.grade .acoes-linha { display: flex; gap: 4px; justify-content: flex-end; }
+.grade .acoes-linha button { padding: 4px 8px; font-size: 10px; }
+.luz { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4a3d30; margin-right: 6px; }
+.luz.on { background: var(--verdete); box-shadow: 0 0 8px rgba(143,191,159,.7); }
+.selo-sit { font: 600 10px var(--f-titulo); letter-spacing: .1em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px;
+  border: 1px solid var(--fio-forte); color: var(--apagado); white-space: nowrap; }
+.selo-sit.conhecido, .selo-sit.identificado { color: var(--verdete); border-color: rgba(143,191,159,.45); }
+.selo-sit.suspeito { color: #fff; background: var(--sangue); border-color: var(--sangue); }
+.selo-sit.desconhecido { color: var(--brasa); border-color: rgba(255,106,26,.5); }
+.dupla { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.riscos { display: grid; gap: 8px; max-height: 420px; overflow-y: auto; }
+.risco { border-left: 3px solid var(--apagado); padding: 6px 10px; background: rgba(0,0,0,.18); border-radius: 0 6px 6px 0; }
+.risco.alto { border-color: var(--sangue); } .risco.medio { border-color: var(--brasa); } .risco.baixo { border-color: var(--ouro); }
+.risco .cab { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.risco .cab b { font-weight: 600; }
+.risco .rec { font-size: 13px; color: var(--apagado); }
+.linha-tempo { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow-y: auto; }
+.linha-tempo li { display: grid; grid-template-columns: 3.6em 4.6em minmax(0, 1fr); gap: 8px; font-size: 13.5px; align-items: baseline; }
+.linha-tempo .entrou { color: var(--verdete); } .linha-tempo .saiu { color: var(--apagado); }
+.linha-tempo .estranho { color: var(--brasa); font-weight: 600; }
+/* chat */
+.chat { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: calc(100vh - 230px); min-height: 420px; padding: 0; overflow: hidden; }
+.mensagens { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
+.balao { max-width: min(720px, 85%); padding: 9px 13px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.balao.voce { align-self: flex-end; background: rgba(232,176,75,.14); border: 1px solid var(--fio-forte); border-bottom-right-radius: 3px; }
+.balao.ghost { align-self: flex-start; background: #120d09; border: 1px solid var(--fio); border-bottom-left-radius: 3px; color: #f1e3c8; }
+.balao .hora { display: block; font: 11px var(--f-numero); color: var(--apagado); margin-top: 3px; }
+.balao img { max-width: 100%; border-radius: 6px; margin-top: 6px; display: block; }
+.digitando { align-self: flex-start; color: var(--apagado); font-style: italic; font-size: 13px; }
+.compor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--fio); background: #100b08; }
+.compor textarea { resize: none; height: 46px; max-height: 160px; background: var(--obsidiana); color: var(--cinza-quente);
+  border: 1px solid var(--fio-forte); border-radius: 8px; padding: 11px 12px; font: 15px var(--f-texto); }
+.compor textarea:focus { outline: 2px solid var(--brasa); outline-offset: 1px; }
+.sugestoes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 12px; background: #100b08; }
+.sugestoes button { background: transparent; border: 1px solid var(--fio); color: var(--apagado); border-radius: 999px; padding: 5px 11px;
+  font: 13px var(--f-texto); cursor: pointer; }
+.sugestoes button:hover { color: var(--ouro); border-color: var(--fio-forte); }
+/* memória e saúde */
+.itens-mem { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 460px; overflow-y: auto; }
+.itens-mem li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 10px;
+  border: 1px solid var(--fio); border-radius: 6px; background: rgba(0,0,0,.15); font-size: 14px; }
+.itens-mem .data { font: 11px var(--f-numero); color: var(--apagado); }
+.itens-mem button { padding: 4px 9px; font-size: 10px; }
+.colunas-dia { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(26px, 1fr); gap: 6px; align-items: end; height: 150px; }
+.coluna-dia { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; gap: 4px; text-align: center; }
+.coluna-dia .pilha { display: flex; flex-direction: column-reverse; border-radius: 3px 3px 0 0; overflow: hidden; background: rgba(255,255,255,.03); }
+.coluna-dia .local { background: var(--verdete); } .coluna-dia .ia { background: var(--ouro); } .coluna-dia .falha { background: var(--sangue); }
+.coluna-dia span { font: 10px var(--f-numero); color: var(--apagado); }
+.legenda-cores { display: flex; gap: 14px; font-size: 12.5px; color: var(--apagado); flex-wrap: wrap; margin-top: 8px; }
+.legenda-cores i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.dicas { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+@media (max-width: 900px) { .dupla { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .trilho { position: sticky; top: 0; z-index: 10; height: auto; flex-direction: row; justify-content: space-around; padding: 6px;
+    border-right: 0; border-bottom: 1px solid var(--fio); }
+  .trilho .sigla { display: none; }
+  .trilho button { width: auto; flex: 1; }
+  .chat { height: calc(100vh - 330px); }
+}
 </style>
 
+<div class="app">
+<nav class="trilho" role="tablist" aria-label="Seções do painel">
+  <div class="sigla" aria-hidden="true">G</div>
+  <button type="button" role="tab" id="tab-geral" data-aba="geral" aria-selected="false" title="Visão (Alt+1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Visão<span class="selo" id="selo-geral" hidden></span></button>
+  <button type="button" role="tab" id="tab-conversa" data-aba="conversa" aria-selected="false" title="Conversa (Alt+2)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Conversa<span class="selo" id="selo-conversa" hidden></span></button>
+  <button type="button" role="tab" id="tab-rede" data-aba="rede" aria-selected="false" title="Rede (Alt+3)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Rede<span class="selo" id="selo-rede" hidden></span></button>
+  <button type="button" role="tab" id="tab-memoria" data-aba="memoria" aria-selected="false" title="Memória (Alt+4)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-1 5.5V15a3 3 0 0 0 3 3h1"/><path d="M15 4a3 3 0 0 1 3 3v1a3 3 0 0 1 1 5.5V15a3 3 0 0 1-3 3h-1"/><path d="M12 4v16"/></svg>Memória<span class="selo" id="selo-memoria" hidden></span></button>
+  <button type="button" role="tab" id="tab-saude" data-aba="saude" aria-selected="false" title="Saúde (Alt+5)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Saúde<span class="selo" id="selo-saude" hidden></span></button>
+</nav>
 <div class="moldura">
   <header>
     <div class="marca"><h1>GHOST</h1><span id="clima">—</span></div>
     <span class="pilula" id="pilula-estado"><i></i><span>em espera</span></span>
     <span class="pilula" id="pilula-modo" style="color: var(--apagado)"><span>modo normal</span></span>
-    <span class="cabeca-info">ligado há <b id="ligado">—</b></span>
+    <span class="cabeca-info so-largo">ligado há <b id="ligado">—</b></span>
     <span class="cabeca-info"><b id="relogio">--:--</b></span>
     <button class="secundario" id="abrir-skill" type="button">Skills</button>
     <button class="secundario" id="abrir-celular" type="button">Celular</button>
-    <button class="exportar" id="exportar" type="button">Exportar indicadores</button>
+    <button class="exportar" id="exportar" type="button" title="Excel com os indicadores">Exportar</button>
   </header>
 
-  <main>
+  <div class="atencao" id="atencao" aria-live="polite"></div>
+  <main class="aba" id="aba-geral" role="tabpanel" aria-labelledby="tab-geral">
     <div class="lado lado-esq">
         <section class="tabua">
           <h2>Máquina</h2>
@@ -281,6 +399,15 @@ main {
 
     <div class="lado lado-dir">
         <section class="tabua">
+          <h2>Segurança da rede</h2>
+          <div class="numeros">
+            <div class="numero"><div class="n" id="g-ligados">—</div><div class="r">aparelhos ligados</div></div>
+            <div class="numero"><div class="n" id="g-desconhecidos">—</div><div class="r">sem identificação</div></div>
+            <div class="numero"><div class="n" id="g-suspeitos">—</div><div class="r">suspeitos</div></div>
+            <div class="numero"><div class="n" id="g-riscos">—</div><div class="r">riscos altos</div></div>
+          </div>
+        </section>
+        <section class="tabua">
           <h2>Escuta de hoje</h2>
           <div class="numeros">
             <div class="numero"><div class="n" id="c-comandos">0</div><div class="r">pedidos atendidos</div></div>
@@ -315,6 +442,113 @@ main {
         </section>
     </div>
   </main>
+
+  <!-- ===================== CONVERSA ===================== -->
+  <section class="aba" id="aba-conversa" role="tabpanel" aria-labelledby="tab-conversa" hidden>
+    <div class="titulo-aba"><h2>Conversa</h2><span class="sub">a mesma conversa do app do celular · Enter envia, Shift+Enter quebra linha</span></div>
+    <div class="tabua chat">
+      <div class="mensagens" id="mensagens" aria-live="polite"></div>
+      <div>
+        <div class="sugestoes" id="sugestoes"></div>
+        <form class="compor" id="compor">
+          <textarea id="entrada" rows="1" maxlength="2000" placeholder="Escreva para o Ghost…" aria-label="Mensagem para o Ghost"></textarea>
+          <button class="exportar" type="submit">Enviar</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== REDE & SEGURANÇA ===================== -->
+  <section class="aba" id="aba-rede" role="tabpanel" aria-labelledby="tab-rede" hidden>
+    <div class="titulo-aba"><h2>Rede &amp; Segurança</h2><span class="sub" id="rede-sub">só leitura: o Ghost observa, quem decide é o senhor</span>
+      <button class="secundario" id="abrir-link" type="button">Link neural</button>
+      <button class="exportar" id="rodar-auditoria" type="button">Auditar agora</button></div>
+    <div class="kpis">
+      <div class="kpi"><div class="n" id="k-ligados">—</div><div class="r">ligados agora</div></div>
+      <div class="kpi" id="kc-desc"><div class="n" id="k-desc">—</div><div class="r">ligados sem identificação</div></div>
+      <div class="kpi" id="kc-susp"><div class="n" id="k-susp">—</div><div class="r">marcados como suspeitos</div></div>
+      <div class="kpi"><div class="n" id="k-novos">—</div><div class="r">novos nas últimas 24 h</div></div>
+      <div class="kpi" id="kc-alto"><div class="n" id="k-alto">—</div><div class="r">riscos altos</div></div>
+      <div class="kpi" id="kc-medio"><div class="n" id="k-medio">—</div><div class="r">riscos médios</div></div>
+    </div>
+    <section class="tabua">
+      <h2>Aparelhos</h2>
+      <div class="titulo-aba" style="margin-bottom:10px">
+        <div class="filtros" id="filtros-rede">
+          <button class="filtro" data-f="todos" aria-pressed="true">Todos</button>
+          <button class="filtro" data-f="ligados" aria-pressed="false">Ligados</button>
+          <button class="filtro" data-f="desconhecido" aria-pressed="false">Sem identificação</button>
+          <button class="filtro" data-f="suspeito" aria-pressed="false">Suspeitos</button>
+        </div>
+        <input class="busca" id="busca-rede" type="search" placeholder="Procurar nome, IP, fabricante…" aria-label="Procurar aparelho">
+      </div>
+      <div class="tabela-wrap"><table class="grade">
+        <thead><tr><th>Aparelho</th><th>IP</th><th>Fabricante</th><th>Tipo</th><th>Responsável</th><th>Situação</th><th></th></tr></thead>
+        <tbody id="tabela-rede"></tbody>
+      </table></div>
+    </section>
+    <div class="dupla">
+      <section class="tabua">
+        <h2>Riscos encontrados</h2>
+        <p class="vazio" id="aud-info" style="margin-bottom:10px">—</p>
+        <div class="riscos" id="riscos"></div>
+      </section>
+      <section class="tabua">
+        <h2>Quem entrou e saiu (24 h)</h2>
+        <ul class="linha-tempo" id="presenca"></ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===================== MEMÓRIA ===================== -->
+  <section class="aba" id="aba-memoria" role="tabpanel" aria-labelledby="tab-memoria" hidden>
+    <div class="titulo-aba"><h2>Memória</h2><span class="sub">o que o Ghost sabe sobre o senhor e o que aprendeu a fazer</span>
+      <button class="secundario" id="abrir-skill-2" type="button">Revisar skill gravada</button></div>
+    <div class="dupla">
+      <section class="tabua">
+        <h2>Fatos aprendidos</h2>
+        <input class="busca" id="busca-fatos" type="search" placeholder="Procurar…" aria-label="Procurar fato" style="width:100%;margin-bottom:10px">
+        <ul class="itens-mem" id="fatos"></ul>
+      </section>
+      <div style="display:grid;gap:14px">
+        <section class="tabua">
+          <h2>Comandos ensinados</h2>
+          <ul class="itens-mem" id="comandos"></ul>
+          <p class="vazio" style="margin-top:8px">Ensine por voz: “quando eu falar X, faça Y”.</p>
+        </section>
+        <section class="tabua">
+          <h2>Skills</h2>
+          <ul class="itens-mem" id="skills"></ul>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SAÚDE ===================== -->
+  <section class="aba" id="aba-saude" role="tabpanel" aria-labelledby="tab-saude" hidden>
+    <div class="titulo-aba"><h2>Saúde do Ghost</h2><span class="sub">números para decidir com fato, não com sensação</span></div>
+    <div class="kpis">
+      <div class="kpi"><div class="n" id="s-pedidos">—</div><div class="r">pedidos hoje</div></div>
+      <div class="kpi bem"><div class="n" id="s-local">—</div><div class="r">resolvidos sem IA</div></div>
+      <div class="kpi" id="sc-cota"><div class="n" id="s-cota">—</div><div class="r">cota da IA estourada</div></div>
+      <div class="kpi" id="sc-nrec"><div class="n" id="s-nrec">—</div><div class="r">comandos não reconhecidos</div></div>
+      <div class="kpi" id="sc-erros"><div class="n" id="s-erros">—</div><div class="r">erros</div></div>
+    </div>
+    <div class="dupla">
+      <section class="tabua">
+        <h2>Últimos 14 dias</h2>
+        <div class="colunas-dia" id="colunas-dia"></div>
+        <div class="legenda-cores"><span><i style="background:var(--verdete)"></i>sem IA</span><span><i style="background:var(--ouro)"></i>pela IA</span><span><i style="background:var(--sangue)"></i>cota estourada / falha</span></div>
+      </section>
+      <section class="tabua">
+        <h2>Leitura do Ghost</h2>
+        <ul class="dicas" id="dicas"></ul>
+        <h2 style="margin-top:14px">Modelos que responderam hoje</h2>
+        <ul class="lista" id="modelos"></ul>
+      </section>
+    </div>
+  </section>
+</div>
 </div>
 <div class="brinde" id="brinde" role="status" hidden></div>
 
@@ -458,7 +692,7 @@ main {
     barra("b-req", req.limite ? (100 * req.n) / req.limite : 0, req.limite && req.n >= req.limite * .9);
     $("v-transc").textContent = fmt(media(d.medidas.transcricao), " s", 2);
     $("v-frase").textContent = fmt(media(d.medidas.primeira_frase), " s", 2);
-    $("v-perso").textContent = d.personalidade === "objetivo" ? "objetiva" : "Jarvis";
+    $("v-perso").textContent = { objetivo: "objetiva", elegante: "elegante", sombrio: "sombria" }[d.personalidade] || d.personalidade || "—";
 
     const c = d.contadores;
     $("c-comandos").textContent = c.comandos || 0; $("c-locais").textContent = c.comandos_locais || 0;
@@ -499,7 +733,297 @@ main {
       const ponto = document.createElement("span"); ponto.className = "ponto";
       li.append(el("span", "quando", hora(it.t)), ponto, el("span", "oque", it.texto));
     });
+    ultimoEstado = d;
+    desenharChat(d.celular || [], d.estado.nome);
+    desenharAtencao();
   }
+
+  /* =========================================================
+     CENTRAL: abas, conversa, rede & segurança, memória, saúde
+     ========================================================= */
+  let ultimoEstado = null, seg = null, saudeDias = null;
+  /* dados de exemplo (só quando a página é aberta fora do Ghost) */
+  const demoChat = [
+    { t: Date.now() / 1000 - 600, quem: "voce", texto: "Como está a segurança da rede?" },
+    { t: Date.now() / 1000 - 596, quem: "ghost", texto: "31 aparelhos ligados. Dois sem identificação: um celular com MAC privado e um aparelho Tenda no 192.168.50.214. A auditoria de segunda achou RDP aberto no PC da recepção... risco alto, senhor. A ordem desta rede depende de fechar essa porta." },
+    { t: Date.now() / 1000 - 300, quem: "voce", texto: "Quem entrou na rede depois das 18h ontem?" },
+    { t: Date.now() / 1000 - 297, quem: "ghost", texto: "Às 21:14 apareceu um celular sem identificação e saiu às 21:52. Fora isso, só os PCs de sempre." } ];
+  function demoSeguranca() {
+    const agora = Date.now() / 1000;
+    const ap = (nome, ip, fab, tipo, sit, ligado, resp) => ({ mac: nome + ip, nome, ip, fabricante: fab, tipo, situacao: sit, ligado,
+      responsavel: resp, departamento: null, ultima_vez: agora - (ligado ? 60 : 86400), primeira_vez: agora - 20 * 86400 });
+    const aparelhos = [ap("TI-IVAN", "192.168.50.37", "Dell Inc.", "computador", "conhecido", true, "Ivan"),
+      ap("aparelho sem nome", "192.168.50.214", "Shenzhen Tenda", "desconhecido", "desconhecido", true, null),
+      ap("aparelho sem nome", "192.168.50.188", "MAC privado (celular/notebook)", "celular", "desconhecido", true, null),
+      ap("RECEPCAO-01", "192.168.50.20", "HP Inc.", "computador", "identificado", true, "Recepção"),
+      ap("Gravador fábrica", "192.168.50.84", "Intelbras", "camera", "conhecido", true, "TI"),
+      ap("impressora financeira", "192.168.50.13", "Samsung Electronics", "impressora", "conhecido", true, "Financeiro"),
+      ap("ADM-PAULA", "192.168.50.18", "Dell Inc.", "computador", "identificado", false, "Paula")];
+    return { aparelhos, resumo: { total: 50, ligados: 31, desconhecidos_ligados: 2, suspeitos: 0, novos_24h: 1, riscos: { alto: 1, medio: 3, baixo: 6 } },
+      auditoria: { t: agora - 3 * 86400, rodando: false, achados: [
+        { nome: "RECEPCAO-01", ip: "192.168.50.20", porta: 3389, servico: "Área de trabalho remota (RDP)", nivel: "alto", recomendacao: "Alvo nº 1 de invasões. Deixe desligado ou restrito ao TI, com senha forte e bloqueio de tentativas." },
+        { nome: "Gravador fábrica", ip: "192.168.50.84", porta: 80, servico: "Painel web (HTTP)", nivel: "medio", recomendacao: "Painel sem criptografia. Confirme que não usa a senha de fábrica." },
+        { nome: "ADM-PAULA", ip: "192.168.50.18", porta: 445, servico: "Compartilhamento de arquivos (SMB)", nivel: "medio", recomendacao: "Em PC comum, desative o compartilhamento se não usa (vetor de ransomware)." } ] },
+      presenca: [{ t: agora - 1500, evento: "entrou", nome: "aparelho sem nome", ip: "192.168.50.188", desconhecido: true },
+                 { t: agora - 7200, evento: "saiu", nome: "ADM-PAULA", ip: "192.168.50.18", desconhecido: false },
+                 { t: agora - 26000, evento: "entrou", nome: "TI-IVAN", ip: "192.168.50.37", desconhecido: false }] };
+  }
+  const demoMemoria = { fatos: [{ texto: "Usuário é responsável pelo PCP da Pedacinho do Sol", data: "2026-10-20" },
+      { texto: "Prefere respostas curtas e diretas", data: "2026-10-22" }, { texto: "A empresa vai migrar do Protheus para a UPsoftware", data: "2026-10-26" }],
+    comandos: [{ frase: "mapa da empresa", faz: "mostrar o link neural da rede" }],
+    skills: [{ nome: "incluir pedido", gatilhos: ["incluir pedido"] }] };
+  function demoSaude() {
+    return Array.from({ length: 14 }, (_, i) => { const dia = new Date(Date.now() - (13 - i) * 86400000).toISOString().slice(0, 10);
+      const pedidos = 20 + Math.round(Math.random() * 25), locais = Math.round(pedidos * (.4 + Math.random() * .3));
+      return { dia, pedidos, locais, pct_local: Math.round(100 * locais / pedidos), ia_respostas: pedidos - locais,
+        cota_estourada: i > 9 ? 0 : Math.round(Math.random() * 6), ia_falhas: Math.round(Math.random() * 2), nao_reconhecido: Math.round(Math.random() * 2),
+        erros: 0, modelos: { "groq:openai/gpt-oss-120b": pedidos - locais - 2, "gemini-3.5-flash": 2 } }; });
+  }
+  const ABAS = ["geral", "conversa", "rede", "memoria", "saude"];
+  const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento: tudo bem */ } };
+  const lembrar = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  let abaAtual = "geral";
+  function abrirAba(nome) {
+    if (!ABAS.includes(nome)) nome = "geral";
+    abaAtual = nome; guardar("ghost-aba", nome);
+    for (const a of ABAS) {
+      $(`aba-${a}`).hidden = a !== nome;
+      $(`tab-${a}`).setAttribute("aria-selected", String(a === nome));
+    }
+    if (nome === "rede") buscarSeguranca();
+    if (nome === "memoria") buscarMemoria();
+    if (nome === "saude") buscarSaude();
+    if (nome === "conversa") { const m = $("mensagens"); m.scrollTop = m.scrollHeight; $("entrada").focus(); }
+  }
+  for (const a of ABAS) $(`tab-${a}`).addEventListener("click", () => abrirAba(a));
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey && /^[1-5]$/.test(e.key)) { e.preventDefault(); abrirAba(ABAS[+e.key - 1]); }
+  });
+  async function api(rota, corpo) {
+    const url = `${rota}${rota.includes("?") ? "&" : "?"}t=${encodeURIComponent(TOKEN)}`;
+    const r = await fetch(url, corpo === undefined ? { cache: "no-store" }
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.erro || r.status);
+    return j;
+  }
+
+  /* ---------- Atenção: o que merece o olho agora (topo da Visão geral) ---------- */
+  function desenharAtencao() {
+    const box = $("atencao"); box.replaceChildren();
+    const itens = [];
+    const d = ultimoEstado;
+    if (d && d.sistema.internet === false) itens.push(["alto", "Internet fora do ar", "geral"]);
+    if (d && d.sistema.disco_livre_pct != null && d.sistema.disco_livre_pct < 10) itens.push(["medio", `Disco C com ${d.sistema.disco_livre_pct}% livre`, "geral"]);
+    if (d && (d.contadores.cota_estourada || 0) >= 5) itens.push(["medio", `Cota da IA estourou ${d.contadores.cota_estourada}× hoje`, "saude"]);
+    if (seg) {
+      const r = seg.resumo;
+      if (r.suspeitos) itens.push(["alto", `<b>${r.suspeitos}</b> aparelho(s) suspeito(s) na rede`, "rede"]);
+      if (r.riscos.alto) itens.push(["alto", `<b>${r.riscos.alto}</b> risco(s) alto(s) na auditoria`, "rede"]);
+      if (r.desconhecidos_ligados) itens.push(["medio", `<b>${r.desconhecidos_ligados}</b> ligado(s) sem identificação`, "rede"]);
+    }
+    for (const [nivel, html, aba] of itens) {
+      const b = document.createElement("button"); b.type = "button"; b.className = `alerta-chip ${nivel === "alto" ? "" : "medio"}`;
+      b.innerHTML = html; b.addEventListener("click", () => abrirAba(aba)); box.append(b);
+    }
+    const selo = $("selo-rede");
+    const n = seg ? seg.resumo.suspeitos + seg.resumo.riscos.alto : 0;
+    selo.hidden = !n; selo.textContent = n;
+    if (seg) {
+      $("g-ligados").textContent = seg.resumo.ligados; $("g-desconhecidos").textContent = seg.resumo.desconhecidos_ligados;
+      $("g-suspeitos").textContent = seg.resumo.suspeitos; $("g-riscos").textContent = seg.resumo.riscos.alto;
+      $("g-riscos").style.color = seg.resumo.riscos.alto ? "var(--sangue)" : "";
+      $("g-suspeitos").style.color = seg.resumo.suspeitos ? "var(--sangue)" : "";
+    }
+  }
+
+  /* ---------- Conversa (mesma do app do celular) ---------- */
+  let assinaturaChat = "";
+  function desenharChat(msgs, estadoNome) {
+    const pensando = estadoNome === "pensando" || aguardandoResposta;
+    const ass = msgs.length + "|" + (msgs.length ? msgs[msgs.length - 1].t : 0) + "|" + pensando;
+    if (ass === assinaturaChat) return;
+    assinaturaChat = ass;
+    const box = $("mensagens"), noFim = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    box.replaceChildren();
+    if (!msgs.length) box.append(el("p", "vazio", "Nenhuma mensagem ainda. Pergunte qualquer coisa: o Ghost responde por escrito aqui (sem falar no PC)."));
+    for (const m of msgs) {
+      const b = el("div", `balao ${m.quem === "voce" ? "voce" : "ghost"}`, m.texto || "");
+      if (m.imagem) { const img = document.createElement("img"); img.alt = m.texto || "imagem"; img.src = `celular/imagem?t=${encodeURIComponent(TOKEN)}&id=${m.imagem}`; b.append(img); }
+      b.append(el("span", "hora", hora(m.t)));
+      box.append(b);
+    }
+    if (msgs.length && msgs[msgs.length - 1].quem === "ghost") aguardandoResposta = false;
+    if (pensando) box.append(el("div", "digitando", "Ghost está pensando…"));
+    if (noFim || pensando) box.scrollTop = box.scrollHeight;
+  }
+  let aguardandoResposta = false;
+  const SUGESTOES = ["Como está a segurança da rede?", "Quais máquinas estão ligadas?", "Resumo do meu dia",
+                     "O que tem na minha agenda hoje?", "Quem entrou na rede hoje?", "Como está a internet?"];
+  for (const t of SUGESTOES) {
+    const b = el("button", "", t); b.type = "button";
+    b.addEventListener("click", () => enviar(t)); $("sugestoes").append(b);
+  }
+  async function enviar(texto) {
+    texto = (texto || "").trim();
+    if (!texto) return;
+    aguardandoResposta = true; $("entrada").value = "";
+    if (DEMO) {
+      demoChat.push({ t: Date.now() / 1000, quem: "voce", texto });
+      setTimeout(() => { demoChat.push({ t: Date.now() / 1000, quem: "ghost", texto: "Demonstração: no Ghost, a resposta de verdade aparece aqui, por escrito." }); }, 1200);
+      return;
+    }
+    try { await api("chat", { texto }); } catch (e) { aguardandoResposta = false; brinde(`Não enviei: ${e.message}`); }
+  }
+  $("compor").addEventListener("submit", (e) => { e.preventDefault(); enviar($("entrada").value); });
+  $("entrada").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar($("entrada").value); } });
+  $("entrada").addEventListener("input", (e) => { e.target.style.height = "46px"; e.target.style.height = Math.min(160, e.target.scrollHeight) + "px"; });
+
+  /* ---------- Rede & Segurança ---------- */
+  let filtroRede = "todos";
+  for (const b of $("filtros-rede").querySelectorAll(".filtro")) b.addEventListener("click", () => {
+    filtroRede = b.dataset.f;
+    for (const x of $("filtros-rede").querySelectorAll(".filtro")) x.setAttribute("aria-pressed", String(x === b));
+    desenharRede();
+  });
+  $("busca-rede").addEventListener("input", desenharRede);
+  async function buscarSeguranca() {
+    try { seg = DEMO ? demoSeguranca() : await api("seguranca"); desenharRede(); desenharAtencao(); }
+    catch (e) { $("rede-sub").textContent = `Não consegui ler a rede: ${e.message}`; }
+  }
+  const quando = (t) => t ? new Date(t * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+  function kpi(id, cardId, n, classe) { $(id).textContent = n; if (cardId) $(cardId).className = "kpi" + (n ? " " + classe : ""); }
+  function desenharRede() {
+    if (!seg) return;
+    const r = seg.resumo;
+    kpi("k-ligados", null, r.ligados); kpi("k-desc", "kc-desc", r.desconhecidos_ligados, "atento");
+    kpi("k-susp", "kc-susp", r.suspeitos, "mal"); kpi("k-novos", null, r.novos_24h);
+    kpi("k-alto", "kc-alto", r.riscos.alto, "mal"); kpi("k-medio", "kc-medio", r.riscos.medio, "atento");
+    const termo = $("busca-rede").value.trim().toLowerCase();
+    const linhas = seg.aparelhos.filter((a) =>
+      (filtroRede === "todos" || (filtroRede === "ligados" ? a.ligado : a.situacao === filtroRede)) &&
+      (!termo || [a.nome, a.ip, a.fabricante, a.responsavel, a.departamento, a.nome_rede].some((x) => (x || "").toLowerCase().includes(termo))));
+    const tb = $("tabela-rede"); tb.replaceChildren();
+    if (!linhas.length) { const tr = document.createElement("tr"); const td = el("td", "vazio", "Nenhum aparelho neste filtro."); td.colSpan = 7; tr.append(td); tb.append(tr); }
+    for (const a of linhas) {
+      const tr = document.createElement("tr");
+      const tdNome = document.createElement("td");
+      const luz = el("span", "luz" + (a.ligado ? " on" : ""), ""); luz.title = a.ligado ? "ligado" : `visto ${quando(a.ultima_vez)}`;
+      tdNome.append(luz, document.createTextNode(a.nome));
+      const tdSit = document.createElement("td"); tdSit.append(el("span", `selo-sit ${a.situacao}`, a.situacao));
+      const tdAc = document.createElement("td"); const ac = el("div", "acoes-linha", "");
+      const marcar = (sit, rot) => { const b = el("button", "secundario", rot); b.type = "button";
+        b.addEventListener("click", async () => {
+          try { if (DEMO) { a.situacao = sit || "desconhecido"; } else await api("seguranca/marcar", { mac: a.mac, situacao: sit });
+            brinde(`${a.nome}: ${sit || "marcação removida"}.`); buscarSeguranca(); } catch (e) { brinde(`Não marquei: ${e.message}`); }
+        }); return b; };
+      if (a.situacao !== "conhecido") ac.append(marcar("conhecido", "Conhecido"));
+      if (a.situacao !== "suspeito") ac.append(marcar("suspeito", "Suspeito"));
+      if (a.situacao === "conhecido" || a.situacao === "suspeito") ac.append(marcar("", "Limpar"));
+      tdAc.append(ac);
+      tr.append(tdNome, el("td", "mono", a.ip || "—"), el("td", "", a.fabricante || "—"), el("td", "", a.tipo),
+                el("td", "", [a.responsavel, a.departamento].filter(Boolean).join(" · ") || "—"), tdSit, tdAc);
+      tb.append(tr);
+    }
+    const aud = seg.auditoria;
+    $("aud-info").textContent = aud.rodando ? "Auditoria rodando… (cerca de 1 minuto)" :
+      aud.t ? `Última auditoria: ${quando(aud.t)} · roda sozinha 1x por semana · só testa se as portas atendem, não entra em nada.`
+            : "Nenhuma auditoria ainda. Clique em “Auditar agora”.";
+    $("rodar-auditoria").disabled = !!aud.rodando;
+    const box = $("riscos"); box.replaceChildren();
+    if (aud.t && !aud.achados.length) box.append(el("p", "vazio", "Nenhuma porta de risco aberta. Muito bem."));
+    for (const x of aud.achados) {
+      const d = el("div", `risco ${x.nivel}`, "");
+      const cab = el("div", "cab", ""); cab.append(el("span", `selo-sit ${x.nivel === "alto" ? "suspeito" : x.nivel === "medio" ? "desconhecido" : ""}`, x.nivel),
+        el("b", "", `${x.nome}`), el("span", "mono", `${x.ip} · porta ${x.porta} · ${x.servico}`));
+      d.append(cab, el("div", "rec", x.recomendacao)); box.append(d);
+    }
+    const pres = seg.presenca || [];
+    lista("presenca", pres, "Ninguém entrou nem saiu nas últimas 24 h (ou a primeira varredura ainda não comparou).", (li, it) => {
+      li.append(el("span", "quando", hora(it.t)), el("span", it.evento, it.evento),
+                el("span", it.desconhecido ? "estranho" : "", `${it.nome} (${it.ip || "?"})${it.desconhecido ? " · sem identificação" : ""}`));
+    });
+  }
+  $("rodar-auditoria").addEventListener("click", async () => {
+    try { if (DEMO) { brinde("Demonstração: no Ghost, a auditoria roda em ~1 min e a lista se atualiza sozinha."); return; }
+      await api("seguranca/auditar", {}); brinde("Auditoria iniciada: cerca de 1 minuto."); setTimeout(buscarSeguranca, 1500);
+    } catch (e) { brinde(`Não iniciei: ${e.message}`); }
+  });
+  $("abrir-link").addEventListener("click", () => {
+    if (DEMO) { brinde("Demonstração: no Ghost, abre o mapa interativo da rede."); return; }
+    window.open(`hud/rede?t=${encodeURIComponent(TOKEN)}`, "_blank", "noopener");
+  });
+
+  /* ---------- Memória ---------- */
+  let memoria = null;
+  async function buscarMemoria() {
+    try { memoria = DEMO ? demoMemoria : await api("memoria"); desenharMemoria(); } catch (e) { brinde(`Memória: ${e.message}`); }
+  }
+  function itemMem(ul, texto, detalhe, rotuloBotao, acao) {
+    const li = document.createElement("li"); const t = el("span", "", texto);
+    if (detalhe) { t.append(document.createElement("br"), el("span", "data", detalhe)); }
+    li.append(t);
+    if (acao) { const b = el("button", "secundario", rotuloBotao); b.type = "button"; b.addEventListener("click", acao); li.append(b); }
+    ul.append(li);
+  }
+  function desenharMemoria() {
+    if (!memoria) return;
+    const termo = $("busca-fatos").value.trim().toLowerCase();
+    const ul = $("fatos"); ul.replaceChildren();
+    const fatos = memoria.fatos.filter((f) => !termo || f.texto.toLowerCase().includes(termo));
+    if (!fatos.length) ul.append(el("li", "vazio", "Nenhum fato."));
+    for (const f of fatos) itemMem(ul, f.texto, f.data, "Esquecer", async () => {
+      try { if (!DEMO) await api("memoria/esquecer", { texto: f.texto }); memoria.fatos = memoria.fatos.filter((x) => x !== f);
+        desenharMemoria(); brinde("Esquecido."); } catch (e) { brinde(`Não apaguei: ${e.message}`); } });
+    const uc = $("comandos"); uc.replaceChildren();
+    if (!memoria.comandos.length) uc.append(el("li", "vazio", "Nenhum comando ensinado ainda."));
+    for (const c of memoria.comandos) itemMem(uc, `“${c.frase}”`, `faz: ${c.faz}`, "Esquecer", async () => {
+      try { if (!DEMO) await api("comandos/esquecer", { frase: c.frase }); memoria.comandos = memoria.comandos.filter((x) => x !== c);
+        desenharMemoria(); } catch (e) { brinde(`Não apaguei: ${e.message}`); } });
+    const us = $("skills"); us.replaceChildren();
+    if (!memoria.skills.length) us.append(el("li", "vazio", "Nenhuma skill salva."));
+    for (const k of memoria.skills) itemMem(us, k.nome || "(sem nome)", (k.gatilhos || []).length ? `diga: “${k.gatilhos[0]}”` : "", null, null);
+  }
+  $("busca-fatos").addEventListener("input", desenharMemoria);
+  $("abrir-skill-2").addEventListener("click", () => $("abrir-skill").click());
+
+  /* ---------- Saúde ---------- */
+  async function buscarSaude() {
+    try { saudeDias = DEMO ? demoSaude() : (await api("saude")).dias; desenharSaude(); } catch (e) { brinde(`Saúde: ${e.message}`); }
+  }
+  function desenharSaude() {
+    if (!saudeDias || !saudeDias.length) return;
+    const h = saudeDias[saudeDias.length - 1];
+    $("s-pedidos").textContent = h.pedidos; $("s-local").textContent = h.pct_local == null ? "—" : `${h.pct_local}%`;
+    kpi("s-cota", "sc-cota", h.cota_estourada, "atento"); kpi("s-nrec", "sc-nrec", h.nao_reconhecido, "atento");
+    kpi("s-erros", "sc-erros", h.erros + h.ia_falhas, "mal");
+    const col = $("colunas-dia"); col.replaceChildren();
+    const maior = Math.max(1, ...saudeDias.map((d) => d.pedidos + d.cota_estourada + d.ia_falhas));
+    for (const d of saudeDias) {
+      const c = el("div", "coluna-dia", ""); const pilha = el("div", "pilha", "");
+      const parte = (cls, n) => { if (!n) return; const b = el("div", cls, ""); b.style.height = `${(100 * n) / maior}%`; b.title = `${n}`; pilha.append(b); };
+      parte("local", d.locais); parte("ia", Math.max(0, d.pedidos - d.locais)); parte("falha", d.cota_estourada + d.ia_falhas);
+      pilha.style.justifyContent = "flex-start";
+      c.append(pilha, el("span", "", (d.dia || "").slice(8, 10) + "/" + (d.dia || "").slice(5, 7)));
+      c.title = `${d.dia}: ${d.pedidos} pedidos, ${d.locais} sem IA, ${d.cota_estourada} cota estourada`;
+      col.append(c);
+    }
+    const dicas = [];
+    const sem = saudeDias.slice(-7), tot = (k) => sem.reduce((a, d) => a + (d[k] || 0), 0);
+    if (tot("cota_estourada") > 10) dicas.push(`A cota gratuita da IA estourou ${tot("cota_estourada")} vezes em 7 dias: nesses momentos ele responde com um modelo menor (e mais fraco).`);
+    if (tot("nao_reconhecido") > 3) dicas.push(`${tot("nao_reconhecido")} pedidos não viraram comando em 7 dias. Ensine os que se repetem: “quando eu falar X, faça Y”.`);
+    if (h.pct_local != null && h.pct_local >= 50) dicas.push(`${h.pct_local}% dos pedidos de hoje foram resolvidos sem gastar IA.`);
+    if (!dicas.length) dicas.push("Nada fora do normal. Use por alguns dias e esta leitura fica mais rica.");
+    const ud = $("dicas"); ud.replaceChildren(); for (const t of dicas) ud.append(el("li", "", t));
+    lista("modelos", Object.entries(h.modelos || {}).sort((a, b) => b[1] - a[1]), "Nenhuma resposta da IA hoje.",
+      (li, [m, n]) => li.append(el("span", "quando", `${n}×`), el("span", "oque", m)));
+  }
+
+  /* ---------- atualização das abas ---------- */
+  setInterval(() => { if (abaAtual === "rede" || abaAtual === "geral") buscarSeguranca(); }, 20000);
+  setInterval(() => { if (abaAtual === "saude") buscarSaude(); }, 30000);
+  buscarSeguranca();
+  abrirAba(new URLSearchParams(location.search).get("aba") || lembrar("ghost-aba") || "geral");
 
   /* =========================================================
      DADOS: Ghost de verdade ou demonstração
@@ -715,7 +1239,7 @@ main {
     medidas: { transcricao: [0.41, 0.38, 0.52, 0.44], primeira_frase: [0.92, 1.10, 0.84, 0.97] },
     contadores: { comandos: 37, comandos_locais: 22, falsos_alarmes: 6, erros: 1, nao_entendi: 2 },
     sistema: { cpu: 18, ram: 61, disco_livre_gb: 212.4, disco_livre_pct: 44, bateria: null, na_tomada: true, internet: true, latencia_ms: 46 },
-    serie, personalidade: "jarvis", ativacao: { ligada: true, treinada: true },
+    serie, personalidade: "sombrio", ativacao: { ligada: true, treinada: true },
     memoria: { fatos: 48, skills: 5, conversas: 1286 },
     lembretes: [{ quando: "26/10 16:00", texto: "Ligar para o fornecedor de embalagens" }, { quando: "27/10 08:30", texto: "Fechar o apontamento da produção de segunda" }],
     tarefas: [{ id: 2, descricao: "Comparar a produção de setembro e outubro", status: "em andamento", minutos: 3 },
@@ -723,7 +1247,7 @@ main {
     notificacoes: [{ hora: "10:42", app: "WhatsApp", quem: "Expedição" }, { hora: "10:15", app: "Outlook", quem: "Compras" }],
     rotina: { ativa: true, top: [{ app: "EXCEL", minutos: 96 }, { app: "Protheus", minutos: 71 }, { app: "chrome", minutos: 44 }, { app: "WhatsApp", minutos: 18 }, { app: "OUTLOOK", minutos: 12 }] },
     clima: "Santana de Parnaíba, 24 graus, parcialmente nublado",
-    eventos: [],
+    eventos: [], celular: demoChat,
   };
   const ev = (texto, tipo = "info", atras = 0) => d.eventos.unshift({ t: agora() - atras, tipo, texto });
   ev("Ghost ligado", "info", 3 * 3600); ev("Resumo da manhã falado", "acao", 3 * 3600 - 20);

@@ -717,6 +717,7 @@ def consultar_ia_streaming(prompt_usuario, ao_receber_frase, turno=None):
                 print()
                 return estado["completo"].strip()
             ultimo_erro = e
+            painel.contar("cota_estourada" if "429" in repr(e) else "ia_falhas")
             print(f"\n[SISTEMA]: {provedores.nome(modelo)} falhou ({e!r:.160}); tentando o próximo.")
             continue
         if chamadas or texto:
@@ -1002,6 +1003,7 @@ def iniciar_ghost():
     _ligar("memória longa", memoria_longa.importar_antigos, conversa.recentes())
     threading.Thread(target=_escutar_f9, daemon=True, name="f9").start()
     _ligar("app do celular", celular.iniciar, fila_comandos.put, falar_local)  # pareamento + PIN + Tailscale
+    painel.definir_entrada(fila_comandos.put)                                 # chat do painel = mesmo caminho
     ativacao.iniciar()
 
     while True:

@@ -140,12 +140,14 @@ TOOLS = [
                         "apelido, responsável, departamento, nome, IP), aparelhos novos nas últimas 24 h, internet agora, "
                         "historico_internet (disponibilidade, latência e quedas no período), quedas (aparelhos críticos "
                         "que caíram e voltaram, 7 dias), exportar (Excel com inventário, quedas e internet por dia), impressoras "
-                        "(toner, papel e erros). Ligar, desligar, reiniciar ou mandar mensagem NÃO é por aqui: o senhor "
+                        "(toner, papel e erros), seguranca (aparelhos sem identificação, suspeitos, quem entrou/saiu, riscos da "
+                        "auditoria de portas com a correção sugerida), auditar (roda a auditoria de portas agora, ~1 min). "
+                        "Ligar, desligar, reiniciar ou mandar mensagem NÃO é por aqui: o senhor "
                         "faz manualmente pelos botões do link neural. "
                         "Nunca liga, desliga ou altera máquinas."),
         "parameters": {"type": "object", "properties": {
             "acao": {"type": "string", "enum": ["listar", "procurar", "novos", "internet", "historico_internet",
-                                                 "quedas", "exportar", "impressoras"]},
+                                                 "quedas", "exportar", "impressoras", "seguranca", "auditar"]},
             "periodo": {"type": "string", "enum": ["hoje", "24h", "semana", "mes"],
                         "description": "só para historico_internet"},
             "termo": {"type": "string", "description": "o que procurar (só para acao=procurar)"}},
@@ -278,7 +280,8 @@ GRUPOS = [
     (r"notifica|whats|mensage|quem (me )?(mandou|escreveu)", {"listar_notificacoes", "configurar_notificacoes"}),
     (r"\brede\b|maquina|computador|\bpcs?\b|\bips?\b|online|ligad|servidor|internet|wi.?fi|roteador|aparelho|"
      r"impressora|conexao|lento|ping|caiu|queda|critic|inventario|logad|antivirus|firewall|reinici|"
-     r"atualizac|agente|meshcentral|ligada desde|departamento|setor|link neural|renome|apelid",
+     r"atualizac|agente|meshcentral|ligada desde|departamento|setor|link neural|renome|apelid|segur|invas|"
+     r"desconhecid|suspeit|porta|vulnerab|audit|entrou|saiu|estranh|intrus",
      {"consultar_rede", "nomear_maquina", "consultar_maquinas", "departamentos_rede"}),
     (r"segundo plano|tarefa|enquanto|monitor|acompanh|fique de olho|verifique a cada", {"tarefa_segundo_plano",
                                                                                        "listar_tarefas"}),
@@ -388,6 +391,8 @@ def executar(nome, args, falar, pedir_confirmacao):
                     print(f"\n[CATÁLOGO]: '{frase}' -> '{achado[0]}'")
                     ok = automacoes.executar(achado[0], falar)
             if not ok:
+                from ghost.nucleo import painel
+                painel.contar("comando_nao_reconhecido")
                 falar("Senhor, esse comando não existe nas minhas automações.")
             return "executado" if ok else "comando não reconhecido", False
 
@@ -524,6 +529,11 @@ def executar(nome, args, falar, pedir_confirmacao):
                 return rede.eventos_recentes(7), True
             if acao == "impressoras":
                 return rede.texto_impressoras(), True
+            if acao == "seguranca":
+                return rede.texto_seguranca(), True
+            if acao == "auditar":
+                r = rede.auditar()
+                return ("auditoria já está rodando" if r is None else rede.texto_seguranca()), True
             if acao == "exportar":
                 import os
                 caminho = rede.exportar()

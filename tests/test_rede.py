@@ -226,3 +226,34 @@ def test_agente_casa_pelo_nome_mesmo_com_ip_ipv6():
     assert rede.aparelho_do_agente({"nome": "Outro", "ip": "192.168.50.37"}, inv)["mac"] == "bb"   # cai no IP
     assert rede.aparelho_do_agente({"nome": "Outro", "ip": "10.0.0.1"}, inv) is None
 
+
+
+def test_fabricante_pela_lista_do_ieee():
+    tabela = rede.ler_oui("D8-36-5F   (hex)\t\tIntelbras\nD836 5F     (base 16)\t\tIntelbras\n"
+                          "04-BF-1B   (hex)\t\tDell Inc.\n")
+    assert tabela == {"d8365f": "Intelbras", "04bf1b": "Dell Inc."}
+    assert rede.fabricante("d8-36-5f-e9-39-df", tabela) == "Intelbras"
+    assert rede.fabricante("12-e9-01-ac-fb-c0", tabela) == "MAC privado (celular/notebook)"
+    assert rede.fabricante("aa-00-00-00-00-00", {}) is not None        # bit local ligado = privado
+    assert rede.fabricante("00-11-22-33-44-55", tabela) is None
+
+
+def test_presenca_entra_na_hora_e_sai_depois_de_duas_varreduras():
+    aus = {}
+    assert rede.eventos_presenca(None, {"a"}, aus) == ([], [])
+    assert rede.eventos_presenca({"a"}, {"a", "b"}, aus) == (["b"], [])
+    assert rede.eventos_presenca({"a", "b"}, {"a"}, aus) == ([], [])          # 1ª ausência: ainda não saiu
+    assert rede.eventos_presenca({"a"}, {"a"}, aus) == ([], ["b"])            # 2ª ausência seguida: saiu
+    assert rede.eventos_presenca({"a"}, {"a"}, aus) == ([], [])               # não repete
+    aus2 = {}
+    rede.eventos_presenca({"a", "c"}, {"a"}, aus2)
+    assert rede.eventos_presenca({"a"}, {"a", "c"}, aus2) == ([], [])         # piscou e voltou: sem evento
+
+
+def test_auditoria_ajusta_risco_pelo_tipo():
+    a = {"mac": "m", "ip": "1.1.1.1", "nome": "X"}
+    niveis = {x["porta"]: x["nivel"] for x in rede.achados_de(a, [3389, 445, 9100], "computador")}
+    assert niveis == {3389: "alto", 445: "medio", 9100: "baixo"}
+    assert [x["porta"] for x in rede.achados_de(a, [9100, 80], "impressora")] == [80]
+    assert rede.achados_de(a, [80], "camera")[0]["nivel"] == "medio"
+    assert rede.achados_de(a, [445], "servidor")[0]["nivel"] == "baixo"

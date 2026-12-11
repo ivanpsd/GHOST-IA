@@ -25,7 +25,7 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from ghost.nucleo import caminhos, preferencias
+from ghost.nucleo import arquivo, caminhos, preferencias
 
 PASTA_WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "painel_web")
 PASTA_EXPORTAR = os.path.join(os.path.expanduser("~"), "Documents", "Ghost", "Relatorios")
@@ -52,7 +52,9 @@ _historico = deque(maxlen=1440)       # 1 por minuto: 24 h para a exportação
 _sistema = {"cpu": None, "ram": None, "disco_livre_gb": None, "disco_livre_pct": None,
             "bateria": None, "na_tomada": None, "internet": None, "latencia_ms": None}
 _requisicoes = {"n": 0, "limite": 0}
-_celular = deque(maxlen=60)           # conversa do app do celular
+_celular = deque(maxlen=80)           # conversa por escrito (app do celular E chat do painel: a mesma conversa)
+_entrada = None                       # fila de pedidos do Ghost (o chat do painel entra por ela)
+ARQ_SAUDE = caminhos.dado("saude.jsonl")
 _imagens = {}                         # id -> JPEG das imagens mandadas ao celular (só em memória)
 MAX_IMAGENS = 8
 PASTA_DEMO = os.path.join(os.path.expanduser("~"), "Documents", "Ghost", "Demonstracao")
@@ -78,6 +80,8 @@ def fala(quem, texto):
 def ia(modelo):
     with _trava:
         _ia.update(modelo=modelo, ultima_t=time.time())
+    contar("ia_respostas")
+    contar("modelo:" + (modelo or "?"))
 
 
 def requisicoes(n, limite):
@@ -96,6 +100,8 @@ def contar(chave, n=1):
     with _trava:
         hoje = date.today().isoformat()
         if _contadores.get("dia") != hoje:
+            if len(_contadores) > 1:                 # guarda o dia que terminou (para a aba Saúde)
+                _seguro(lambda d=dict(_contadores): arquivo.acrescentar_jsonl(ARQ_SAUDE, d))
             _contadores.clear()
             _contadores["dia"] = hoje
         _contadores[chave] = _contadores.get(chave, 0) + n
@@ -127,6 +133,32 @@ def imagem_celular(img, legenda):
 def imagem(ident):
     with _trava:
         return _imagens.get(ident)
+
+
+def definir_entrada(entregar):
+    """O Ghost passa a fila de pedidos: o chat do painel usa o mesmo caminho do app do celular."""
+    global _entrada
+    _entrada = entregar
+
+
+def saude(dias=14):
+    """Indicadores por dia (os dias fechados + hoje): pedidos, sem IA, respostas da IA, cota estourada, erros."""
+    historico = arquivo.ler_jsonl(ARQ_SAUDE)[-(dias - 1):]
+    with _trava:
+        hoje = dict(_contadores)
+    return [resumo_saude(d) for d in historico + [hoje]]
+
+
+def resumo_saude(c):
+    """Contadores crus de um dia -> números da aba Saúde (função pura)."""
+    pedidos = c.get("comandos", 0)
+    locais = c.get("comandos_locais", 0)
+    modelos = {k[7:]: v for k, v in c.items() if k.startswith("modelo:")}
+    return {"dia": c.get("dia"), "pedidos": pedidos, "locais": locais,
+            "pct_local": round(100 * locais / pedidos) if pedidos else None,
+            "ia_respostas": c.get("ia_respostas", 0), "cota_estourada": c.get("cota_estourada", 0),
+            "ia_falhas": c.get("ia_falhas", 0), "nao_reconhecido": c.get("comando_nao_reconhecido", 0),
+            "nao_entendi": c.get("nao_entendi", 0), "erros": c.get("erros", 0), "modelos": modelos}
 
 
 def evento(texto, tipo="info"):
@@ -238,6 +270,51 @@ def _memoria():
     longa = memoria_longa._itens
     return {"fatos": len(memoria.carregar_fatos()), "skills": len(skills.carregar()),
             "conversas": len(longa) if longa is not None else None}
+
+
+def _memoria_detalhe():
+    from ghost.automacao import automacoes
+    from ghost.ia import memoria, skills
+    return {"fatos": [{"texto": f["texto"], "data": f.get("data")} for f in memoria.carregar_fatos()][::-1],
+            "comandos": [{"frase": k, "faz": v} for k, v in automacoes.ensinados().items()],
+            "skills": [{"nome": s.get("nome"), "gatilhos": s.get("gatilhos", [])[:3]} for s in skills.carregar()]}
+
+
+def _post_novo(rota, j):
+    """Rotas novas do painel (chat, segurança, memória). Devolve (código, corpo)."""
+    if rota == "chat":
+        texto = str(j.get("texto") or "").strip()[:2000]
+        if not texto:
+            return 400, {"erro": "mensagem vazia"}
+        if not _entrada:
+            return 503, {"erro": "o Ghost ainda está iniciando"}
+        mensagem_celular("voce", texto)
+        _entrada({"texto": texto, "origem": "celular", "aparelho": "painel"})
+        return 200, {"ok": True}
+    if rota == "seguranca/marcar":
+        from ghost.servicos import rede
+        a = rede.marcar_situacao(str(j.get("mac") or ""), str(j.get("situacao") or ""))
+        if a is None:
+            return 404, {"erro": "aparelho não está no inventário"}
+        evento(f"Rede: {rede.nome_exibicao(a)} marcado como {a.get('situacao') or 'sem marcação'}", "acao")
+        return 200, {"ok": True}
+    if rota == "seguranca/auditar":
+        from ghost.servicos import rede
+        threading.Thread(target=rede.auditar, daemon=True, name="auditoria").start()
+        evento("Auditoria de segurança da rede iniciada pelo painel", "acao")
+        return 200, {"ok": True}
+    if rota == "memoria/esquecer":
+        from ghost.ia import memoria
+        ok = memoria.esquecer(str(j.get("texto") or ""))
+        return (200, {"ok": True}) if ok else (404, {"erro": "fato não encontrado"})
+    if rota == "comandos/esquecer":
+        from ghost.automacao import automacoes
+        d = automacoes.ensinados()
+        if d.pop(str(j.get("frase") or ""), None) is None:
+            return 404, {"erro": "comando não encontrado"}
+        arquivo.salvar_json(automacoes.ARQ_ENSINADOS, d)
+        return 200, {"ok": True}
+    return 404, {"erro": "rota desconhecida"}
 
 
 def _rotina():
@@ -453,6 +530,13 @@ class _Rotas(BaseHTTPRequestHandler):
                 return self._responder(200, html, "text/html; charset=utf-8")
             if rota == "estado":
                 return self._responder(200, foto())
+            if rota == "seguranca":
+                from ghost.servicos import rede
+                return self._responder(200, rede.dados_seguranca())
+            if rota == "saude":
+                return self._responder(200, {"dias": saude()})
+            if rota == "memoria":
+                return self._responder(200, _memoria_detalhe())
             if rota == "skill/rascunho":
                 from ghost.automacao import demonstracao as demo
                 r = demo.rascunho()
@@ -504,6 +588,10 @@ class _Rotas(BaseHTTPRequestHandler):
         try:
             if rota == "exportar":
                 return self._responder(200, {"arquivo": exportar()})
+            if rota in ("chat", "seguranca/marcar", "seguranca/auditar", "memoria/esquecer", "comandos/esquecer"):
+                n = int(self.headers.get("Content-Length") or 0)
+                j = json.loads(self.rfile.read(min(n, 20_000)) or b"{}") if n else {}
+                return self._responder(*_post_novo(rota, j))
             if rota == "hud/rede/acao":               # botões MANUAIS da ficha (ligar, mensagem, reiniciar...)
                 from ghost.servicos import rede
                 n = int(self.headers.get("Content-Length") or 0)
