@@ -388,6 +388,9 @@ button.secundario:hover { background: rgba(255,255,255,.06); }
 .nucleo-legenda .texto { font: italic 18px var(--f-gravura); }
 .nucleo-legenda { margin-top: 6px; position: relative; z-index: 2; }
 .pilula { color: #e6e6e6 !important; }
+.secundario.perigo { color: #ff8a84; border-color: rgba(255,90,82,.5); }
+.secundario.perigo:hover { background: rgba(255,90,82,.1); }
+tr.bloqueado td { opacity: .55; } tr.bloqueado td:last-child { opacity: 1; }
 </style>
 
 <div class="app">
@@ -535,7 +538,7 @@ button.secundario:hover { background: rgba(255,255,255,.06); }
 
   <!-- ===================== REDE & SEGURANÇA ===================== -->
   <section class="aba" id="aba-rede" role="tabpanel" aria-labelledby="tab-rede" hidden>
-    <div class="titulo-aba"><h2>Rede &amp; Segurança</h2><span class="sub" id="rede-sub">só leitura: o Ghost observa, quem decide é o senhor</span>
+    <div class="titulo-aba"><h2>Rede &amp; Segurança</h2><span class="sub" id="rede-sub">o Ghost observa; marcar e bloquear é só pelos botões, com o senhor</span>
       <button class="secundario" id="abrir-link" type="button">Link neural</button>
       <button class="exportar" id="rodar-auditoria" type="button">Auditar agora</button></div>
     <div class="kpis">
@@ -824,6 +827,7 @@ button.secundario:hover { background: rgba(255,255,255,.06); }
     { t: Date.now() / 1000 - 596, quem: "ghost", texto: "31 aparelhos ligados. Dois sem identificação: um celular com MAC privado e um aparelho Tenda no 192.168.50.214. A auditoria de segunda achou RDP aberto no PC da recepção... risco alto, senhor. A ordem desta rede depende de fechar essa porta." },
     { t: Date.now() / 1000 - 300, quem: "voce", texto: "Quem entrou na rede depois das 18h ontem?" },
     { t: Date.now() / 1000 - 297, quem: "ghost", texto: "Às 21:14 apareceu um celular sem identificação e saiu às 21:52. Fora isso, só os PCs de sempre." } ];
+  const demoBloq = [];
   function demoSeguranca() {
     const agora = Date.now() / 1000;
     const ap = (nome, ip, fab, tipo, sit, ligado, resp) => ({ mac: nome + ip, nome, ip, fabricante: fab, tipo, situacao: sit, ligado,
@@ -842,7 +846,8 @@ button.secundario:hover { background: rgba(255,255,255,.06); }
         { nome: "ADM-PAULA", ip: "192.168.50.18", porta: 445, servico: "Compartilhamento de arquivos (SMB)", nivel: "medio", recomendacao: "Em PC comum, desative o compartilhamento se não usa (vetor de ransomware)." } ] },
       presenca: [{ t: agora - 1500, evento: "entrou", nome: "aparelho sem nome", ip: "192.168.50.188", desconhecido: true },
                  { t: agora - 7200, evento: "saiu", nome: "ADM-PAULA", ip: "192.168.50.18", desconhecido: false },
-                 { t: agora - 26000, evento: "entrou", nome: "TI-IVAN", ip: "192.168.50.37", desconhecido: false }] };
+                 { t: agora - 26000, evento: "entrou", nome: "TI-IVAN", ip: "192.168.50.37", desconhecido: false }],
+      bloqueio: { configurado: true, macs: demoBloq, erro: null } };
   }
   const demoMemoria = { fatos: [{ texto: "Usuário é responsável pelo PCP da Pedacinho do Sol", data: "2026-10-20" },
       { texto: "Prefere respostas curtas e diretas", data: "2026-10-22" }, { texto: "A empresa vai migrar do Protheus para a UPsoftware", data: "2026-10-26" }],
@@ -996,6 +1001,22 @@ button.secundario:hover { background: rgba(255,255,255,.06); }
       if (a.situacao !== "conhecido") ac.append(marcar("conhecido", "Conhecido"));
       if (a.situacao !== "suspeito") ac.append(marcar("suspeito", "Suspeito"));
       if (a.situacao === "conhecido" || a.situacao === "suspeito") ac.append(marcar("", "Limpar"));
+      const blq = seg.bloqueio || {};
+      if (blq.configurado && a.tipo !== "roteador") {             // só aparece com o roteador configurado no .env
+        const macRot = (a.mac || "").toUpperCase().replaceAll("-", ":"), preso = (blq.macs || []).includes(macRot);
+        if (preso) tr.classList.add("bloqueado");
+        const b = el("button", "secundario " + (preso ? "" : "perigo"), preso ? "Desbloquear" : "Bloquear"); b.type = "button";
+        b.addEventListener("click", async () => {
+          const msg = preso ? `Desbloquear ${a.nome} (${a.ip})? Ele volta a ter acesso à rede.`
+                            : `Bloquear ${a.nome} (${a.ip}) no roteador? Ele fica sem acesso à internet e à rede até o senhor desbloquear.`;
+          if (!window.confirm(msg)) return;
+          if (DEMO) { if (preso) demoBloq.splice(demoBloq.indexOf(macRot), 1); else demoBloq.push(macRot);
+            brinde(`${a.nome}: ${preso ? "desbloqueado" : "bloqueado"} (demonstração).`); buscarSeguranca(); return; }
+          try { const r = await api(preso ? "seguranca/desbloquear" : "seguranca/bloquear", { mac: a.mac });
+            brinde(`${a.nome}: ${r.resultado}.`); buscarSeguranca(); } catch (e) { brinde(`Não consegui: ${e.message}`); }
+        });
+        ac.append(b);
+      }
       tdAc.append(ac);
       tr.append(tdNome, el("td", "mono", a.ip || "—"), el("td", "", a.fabricante || "—"), el("td", "", a.tipo),
                 el("td", "", [a.responsavel, a.departamento].filter(Boolean).join(" · ") || "—"), tdSit, tdAc);

@@ -298,6 +298,22 @@ def _post_novo(rota, j):
             return 404, {"erro": "aparelho não está no inventário"}
         evento(f"Rede: {rede.nome_exibicao(a)} marcado como {a.get('situacao') or 'sem marcação'}", "acao")
         return 200, {"ok": True}
+    if rota in ("seguranca/bloquear", "seguranca/desbloquear"):   # SÓ por botão do painel (a IA não tem isso)
+        from ghost.nucleo import celular
+        from ghost.servicos import mikrotik, rede
+        mac = str(j.get("mac") or "").lower().replace(":", "-")
+        a = rede.carregar().get(mac)
+        if a is None:
+            return 404, {"erro": "aparelho não está no inventário"}
+        nome = rede.nome_exibicao(a)
+        if rota.endswith("/bloquear") and mikrotik.protegido(mac, a, rede.gateway(), celular.ip_da_rede()):
+            return 400, {"erro": "este aparelho é o roteador, o PC do Ghost ou está marcado como crítico"}
+        try:
+            r = (mikrotik.bloquear if rota.endswith("/bloquear") else mikrotik.desbloquear)(mac, nome)
+        except Exception as e:
+            return 502, {"erro": f"roteador: {e}"}
+        evento(f"Rede: {nome} ({a.get('ip')}) {r} no roteador pelo painel", "acao")
+        return 200, {"ok": True, "resultado": r}
     if rota == "seguranca/auditar":
         from ghost.servicos import rede
         threading.Thread(target=rede.auditar, daemon=True, name="auditoria").start()
@@ -531,8 +547,8 @@ class _Rotas(BaseHTTPRequestHandler):
             if rota == "estado":
                 return self._responder(200, foto())
             if rota == "seguranca":
-                from ghost.servicos import rede
-                return self._responder(200, rede.dados_seguranca())
+                from ghost.servicos import mikrotik, rede
+                return self._responder(200, dict(rede.dados_seguranca(), bloqueio=mikrotik.bloqueados()))
             if rota == "saude":
                 return self._responder(200, {"dias": saude()})
             if rota == "memoria":
@@ -588,7 +604,8 @@ class _Rotas(BaseHTTPRequestHandler):
         try:
             if rota == "exportar":
                 return self._responder(200, {"arquivo": exportar()})
-            if rota in ("chat", "seguranca/marcar", "seguranca/auditar", "memoria/esquecer", "comandos/esquecer"):
+            if rota in ("chat", "seguranca/marcar", "seguranca/auditar", "seguranca/bloquear", "seguranca/desbloquear",
+                        "memoria/esquecer", "comandos/esquecer"):
                 n = int(self.headers.get("Content-Length") or 0)
                 j = json.loads(self.rfile.read(min(n, 20_000)) or b"{}") if n else {}
                 return self._responder(*_post_novo(rota, j))
