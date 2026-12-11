@@ -847,7 +847,8 @@ tr.bloqueado td { opacity: .55; } tr.bloqueado td:last-child { opacity: 1; }
       presenca: [{ t: agora - 1500, evento: "entrou", nome: "aparelho sem nome", ip: "192.168.50.188", desconhecido: true },
                  { t: agora - 7200, evento: "saiu", nome: "ADM-PAULA", ip: "192.168.50.18", desconhecido: false },
                  { t: agora - 26000, evento: "entrou", nome: "TI-IVAN", ip: "192.168.50.37", desconhecido: false }],
-      bloqueio: { configurado: true, macs: demoBloq, erro: null } };
+      bloqueio: { configurado: true, macs: demoBloq, erro: null },
+      guardiao: [{ chave: "cert:PEDACINHO DO SOL ALIMENTOS LTDA:07753772000143:30", texto: "Senhor, o certificado digital A1 de PEDACINHO DO SOL ALIMENTOS LTDA (CNPJ 07753772000143) vence em 28 dia(s), em 30/01/2027." }] };
   }
   const demoMemoria = { fatos: [{ texto: "Usuário é responsável pelo PCP da Pedacinho do Sol", data: "2026-10-20" },
       { texto: "Prefere respostas curtas e diretas", data: "2026-10-22" }, { texto: "A empresa vai migrar do Protheus para a UPsoftware", data: "2026-10-26" }],
@@ -902,10 +903,16 @@ tr.bloqueado td { opacity: .55; } tr.bloqueado td:last-child { opacity: 1; }
       if (r.suspeitos) itens.push(["alto", `<b>${r.suspeitos}</b> aparelho(s) suspeito(s) na rede`, "rede"]);
       if (r.riscos.alto) itens.push(["alto", `<b>${r.riscos.alto}</b> risco(s) alto(s) na auditoria`, "rede"]);
       if (r.desconhecidos_ligados) itens.push(["medio", `<b>${r.desconhecidos_ligados}</b> ligado(s) sem identificação`, "rede"]);
+      for (const g of seg.guardiao || []) {                      // guardião: texto vem de fora (RDP, antivírus) -> só textContent
+        const t = g.texto.replace(/^(ALERTA CRÍTICO, )?senhor[:,]\s*/i, "");
+        itens.push([/^(isca|gateway|pc:admin|pc:ameaca)/.test(g.chave) || /VENCEU/.test(g.texto) ? "alto" : "medio",
+                    null, "rede", t.length > 90 ? t.slice(0, 88) + "…" : t, g.texto]);
+      }
     }
-    for (const [nivel, html, aba] of itens) {
+    for (const [nivel, html, aba, texto, completo] of itens) {
       const b = document.createElement("button"); b.type = "button"; b.className = `alerta-chip ${nivel === "alto" ? "" : "medio"}`;
-      b.innerHTML = html; b.addEventListener("click", () => abrirAba(aba)); box.append(b);
+      if (html) b.innerHTML = html; else { b.textContent = texto; b.title = completo; }
+      b.addEventListener("click", () => abrirAba(aba)); box.append(b);
     }
     const selo = $("selo-rede");
     const n = seg ? seg.resumo.suspeitos + seg.resumo.riscos.alto : 0;

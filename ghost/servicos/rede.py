@@ -1401,7 +1401,7 @@ def _avisar_celular(texto):
         print(f"\n[SEGURANÇA]: não consegui avisar ({e!r}).")
 
 
-def texto_briefing(d, presenca, dt):
+def texto_briefing(d, presenca, dt, vencimentos=None, semana=None):
     """Resumo matinal da segurança da rede (função pura sobre dados_seguranca() e presenca_recente())."""
     r = d["resumo"]
     linhas = [f"Segurança da rede, {dt:%d/%m}: {r['ligados']} aparelhos ligados agora."]
@@ -1421,6 +1421,15 @@ def texto_briefing(d, presenca, dt):
     altos = [x for x in d["auditoria"]["achados"] if x["nivel"] == "alto"]
     if altos:
         linhas.append(f"- Riscos altos abertos: {len(altos)} (" + "; ".join(f"{x['nome']}: {x['servico']}" for x in altos[:3]) + ").")
+    for g in d.get("guardiao") or []:
+        linhas.append("- " + re.sub(r"^(ALERTA CRÍTICO, )?[Ss]enhor[,:]\s*", "", g["texto"]))
+    for fim, titular in vencimentos or []:
+        dias = (fim - dt.date()).days
+        if 0 <= dias <= 60 and not any(titular in g["texto"] for g in d.get("guardiao") or []):
+            linhas.append(f"- Certificado A1 {titular.split(':')[0]} vence em {dias} dias ({fim:%d/%m/%Y}).")
+    if dt.weekday() == 0 and semana:                         # segunda: boletim da semana
+        linhas.append(f"Semana: {semana['novos']} aparelho(s) novo(s), {semana['fora']} entrada(s) sem identificação "
+                      f"fora do horário, {semana['bloqueios']} bloqueio(s) pelo painel.")
     if len(linhas) == 1:
         linhas.append("Nada fora do normal, senhor.")
     return "\n".join(linhas)
@@ -1435,7 +1444,19 @@ def _talvez_briefing():
     if not briefing_vencido((arquivo.ler_json(ARQ_BRIEFING, {}) or {}).get("dia"), dt):
         return
     arquivo.salvar_json(ARQ_BRIEFING, {"dia": f"{dt:%Y-%m-%d}"})
-    _avisar_celular(texto_briefing(dados_seguranca(), presenca_recente(horas=16, limite=200), dt))
+    sete = presenca_recente(horas=168, limite=5000)
+    try:
+        from ghost.servicos import mikrotik
+        bloq = sum(1 for e in arquivo.ler_jsonl(mikrotik.ARQ_LOG) if e.get("acao") == "bloqueou"
+                   and e.get("t", 0) >= time.time() - 7 * 86400)
+    except Exception:
+        bloq = 0
+    d = dados_seguranca()
+    semana = {"novos": sum(1 for x in d["aparelhos"] if time.time() - (x.get("primeira_vez") or 0) < 7 * 86400),
+              "fora": sum(1 for e in sete if e["evento"] == "entrou" and e.get("desconhecido")
+                          and fora_do_horario(datetime.fromtimestamp(e["t"]))), "bloqueios": bloq}
+    _avisar_celular(texto_briefing(d, presenca_recente(horas=16, limite=200), dt,
+                                   _guardiao("proximos_vencimentos", []), semana))
 
 
 def presenca_recente(horas=24, limite=60):
@@ -1544,7 +1565,15 @@ def dados_seguranca():
                        "novos_24h": sum(1 for x in aparelhos if agora - (x["primeira_vez"] or 0) < 86400),
                        "riscos": {n: sum(1 for x in achados if x["nivel"] == n) for n in ("alto", "medio", "baixo")}},
             "auditoria": {"t": (aud or {}).get("t"), "rodando": _auditoria_rodando.is_set(), "achados": achados},
-            "presenca": presenca_recente(), "internet": ultima_internet()}
+            "presenca": presenca_recente(), "internet": ultima_internet(), "guardiao": _guardiao("pendencias", [])}
+
+
+def _guardiao(func, padrao):
+    try:
+        from ghost.servicos import guardiao
+        return getattr(guardiao, func)()
+    except Exception:
+        return padrao
 
 
 def texto_seguranca():
@@ -1565,4 +1594,5 @@ def texto_seguranca():
     if sem_id:
         linhas.append("Ligados sem identificação: " + "; ".join(
             f"{x['nome']} ({x['ip']}, {x['fabricante'] or 'fabricante desconhecido'})" for x in sem_id))
+    linhas.append(_guardiao("texto_para_ia", ""))
     return "\n".join(linhas)

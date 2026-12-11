@@ -117,7 +117,7 @@ from ghost.automacao import automacoes
 from ghost.ia import contexto, conversa, ferramentas, memoria, memoria_longa, pessoas, provedores, tarefas
 from ghost.ia.filtro_fala import FiltroFala
 from ghost.nucleo import avisos, canal, celular, hud, painel, preferencias, sistema
-from ghost.servicos import alertas, lembretes, notificacoes, rede, resumo, rotina
+from ghost.servicos import alertas, guardiao, lembretes, notificacoes, rede, resumo, rotina
 from ghost.voz import ativacao, som
 
 
@@ -1007,6 +1007,7 @@ def iniciar_ghost():
     _ligar("alertas", alertas.iniciar, avisos.para("normal"), ghost_ocupado)
     _ligar("rede", rede.iniciar, avisos.para("normal"), None)                # inventário da rede (só leitura)
     _ligar("vigia da rede", rede.iniciar_vigia, avisos.para("critica"))
+    _ligar("guardião", guardiao.iniciar, avisos.para("critica"))             # iscas, roteador, este PC, vencimentos
     _ligar("notificações", notificacoes.iniciar, avisos.para("normal"), None)  # "Senhor, WhatsApp: Leonard"
     _ligar("tarefas", tarefas.iniciar, client_groq_fundo, MODELOS_GROQ[0], avisos.para("alta"))
     _ligar("memória longa", memoria_longa.importar_antigos, conversa.recentes())
