@@ -882,6 +882,7 @@ def iniciar(falar=None, ocupado=None):
                 except Exception:
                     pass
                 primeira = False
+                _talvez_briefing()
                 garantir_oui()
                 _podar_presenca()
                 if auditoria_vencida():                # 1x por semana, em segundo plano (~1 min, só leitura)
@@ -1350,10 +1351,91 @@ def _registrar_presenca(inv, achados):
     _presenca["anterior"] = atual | {m for m, n in _presenca["ausencias"].items() if n < AUSENTE_VARREDURAS}
     entraram, sairam = eventos_presenca(anterior, atual, _presenca["ausencias"])
     agora = round(time.time())
+    eventos = []
     for mac, ev in [(m, "entrou") for m in entraram] + [(m, "saiu") for m in sairam]:
         a = inv.get(mac, {})
-        arquivo.acrescentar_jsonl(ARQ_PRESENCA, {"t": agora, "mac": mac, "ip": a.get("ip"), "nome": nome_exibicao(a),
-                                                 "evento": ev, "desconhecido": desconhecido(a)})
+        e = {"t": agora, "mac": mac, "ip": a.get("ip"), "nome": nome_exibicao(a), "evento": ev,
+             "desconhecido": desconhecido(a), "suspeito": a.get("situacao") == "suspeito", "fabricante": fabricante(mac)}
+        arquivo.acrescentar_jsonl(ARQ_PRESENCA, e)
+        eventos.append(e)
+    texto = alerta_presenca(eventos, datetime.fromtimestamp(agora))
+    if texto:
+        _avisar_celular(texto)
+
+
+# ---------------------------------------------------------------- alerta fora do horário + resumo diário
+HORARIO_COMERCIAL = {0: ("07:00", "18:30"), 1: ("07:00", "18:30"), 2: ("07:00", "18:30"), 3: ("07:00", "18:30"),
+                     4: ("07:00", "18:30"), 5: ("07:00", "12:00")}          # domingo: tudo é fora do horário
+HORA_BRIEFING = "07:30"
+ARQ_BRIEFING = caminhos.dado("rede_briefing.json")
+
+
+def fora_do_horario(dt):
+    """True fora do expediente (função pura). Horários em HORARIO_COMERCIAL (seg=0 ... sáb=5)."""
+    faixa = HORARIO_COMERCIAL.get(dt.weekday())
+    return not faixa or not (faixa[0] <= f"{dt:%H:%M}" < faixa[1])
+
+
+def alerta_presenca(eventos, dt):
+    """Texto de alerta ou None (função pura). Suspeito entrando: sempre. Sem identificação entrando: só fora do
+    horário (no expediente é normal chegar celular de visita; aparece na faixa Atenção do painel)."""
+    entrou = [e for e in eventos if e["evento"] == "entrou"]
+    graves = [e for e in entrou if e.get("suspeito")] + [e for e in entrou if e.get("desconhecido") and not e.get("suspeito")
+                                                         and fora_do_horario(dt)]
+    if not graves:
+        return None
+    itens = "; ".join(f"{'SUSPEITO ' if e.get('suspeito') else ''}{e['nome']} ({e['ip']}"
+                      + (f", {e['fabricante']}" if e.get("fabricante") else "") + ")" for e in graves[:4])
+    quando = "fora do horário" if fora_do_horario(dt) else "agora"
+    return (f"Senhor, {len(graves)} aparelho(s) entraram na rede {quando} ({dt:%d/%m %H:%M}): {itens}. "
+            "Confira na aba Rede do painel; marcar ou bloquear é com o senhor.")
+
+
+def _avisar_celular(texto):
+    print(f"\n[SEGURANÇA]: {texto}")
+    try:
+        from ghost.nucleo import painel
+        painel.mensagem_celular("ghost", texto)       # aparece no chat do painel e no app do celular
+        painel.evento(texto[:140], "alerta")
+    except Exception as e:
+        print(f"\n[SEGURANÇA]: não consegui avisar ({e!r}).")
+
+
+def texto_briefing(d, presenca, dt):
+    """Resumo matinal da segurança da rede (função pura sobre dados_seguranca() e presenca_recente())."""
+    r = d["resumo"]
+    linhas = [f"Segurança da rede, {dt:%d/%m}: {r['ligados']} aparelhos ligados agora."]
+    novos = [x for x in d["aparelhos"] if dt.timestamp() - (x.get("primeira_vez") or 0) < 86400]
+    if novos:
+        linhas.append(f"- Novos nas últimas 24 h: {len(novos)} (" + ", ".join(f"{x['nome']} {x['ip']}" for x in novos[:3])
+                      + ("…" if len(novos) > 3 else "") + ").")
+    noite = [e for e in presenca if e["evento"] == "entrou" and e.get("desconhecido")
+             and fora_do_horario(datetime.fromtimestamp(e["t"]))]
+    if noite:
+        linhas.append(f"- Entraram fora do horário sem identificação: {len(noite)} ("
+                      + ", ".join(f"{e['nome']} às {datetime.fromtimestamp(e['t']):%H:%M}" for e in noite[:3]) + ").")
+    if r["desconhecidos_ligados"]:
+        linhas.append(f"- Ligados sem identificação: {r['desconhecidos_ligados']}.")
+    if r["suspeitos"]:
+        linhas.append(f"- Marcados como suspeitos: {r['suspeitos']}.")
+    altos = [x for x in d["auditoria"]["achados"] if x["nivel"] == "alto"]
+    if altos:
+        linhas.append(f"- Riscos altos abertos: {len(altos)} (" + "; ".join(f"{x['nome']}: {x['servico']}" for x in altos[:3]) + ").")
+    if len(linhas) == 1:
+        linhas.append("Nada fora do normal, senhor.")
+    return "\n".join(linhas)
+
+
+def briefing_vencido(ultimo_dia, dt):
+    return ultimo_dia != f"{dt:%Y-%m-%d}" and f"{dt:%H:%M}" >= HORA_BRIEFING
+
+
+def _talvez_briefing():
+    dt = datetime.now()
+    if not briefing_vencido((arquivo.ler_json(ARQ_BRIEFING, {}) or {}).get("dia"), dt):
+        return
+    arquivo.salvar_json(ARQ_BRIEFING, {"dia": f"{dt:%Y-%m-%d}"})
+    _avisar_celular(texto_briefing(dados_seguranca(), presenca_recente(horas=16, limite=200), dt))
 
 
 def presenca_recente(horas=24, limite=60):

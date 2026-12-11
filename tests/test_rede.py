@@ -277,3 +277,28 @@ def test_desconhecido_so_quem_e_novo_ou_sem_nome():
 
 def test_nome_padrao_da_brother_e_impressora():
     assert rede.tipo_aparelho({"nome": "BRN001BA97D367C", "ip": "1.1.1.9"}) == "impressora"
+
+
+def test_alerta_fora_do_horario_e_suspeito():
+    from datetime import datetime
+    ev = {"evento": "entrou", "nome": "aparelho sem nome", "ip": "10.0.0.9", "desconhecido": True, "suspeito": False,
+          "fabricante": "Tenda"}
+    assert rede.alerta_presenca([ev], datetime(2026, 12, 9, 10, 0)) is None          # quarta, expediente
+    assert "fora do horário" in rede.alerta_presenca([ev], datetime(2026, 12, 9, 22, 5))
+    assert rede.alerta_presenca([ev], datetime(2026, 12, 13, 10, 0))                  # domingo
+    sus = dict(ev, desconhecido=False, suspeito=True)
+    assert "SUSPEITO" in rede.alerta_presenca([sus], datetime(2026, 12, 9, 10, 0))
+    assert rede.alerta_presenca([dict(ev, evento="saiu")], datetime(2026, 12, 9, 22, 0)) is None
+
+
+def test_briefing_resume_o_que_importa():
+    from datetime import datetime
+    dt = datetime(2026, 12, 10, 7, 40)
+    d = {"resumo": {"ligados": 40, "desconhecidos_ligados": 2, "suspeitos": 0},
+         "aparelhos": [{"nome": "novo", "ip": "10.0.0.7", "primeira_vez": dt.timestamp() - 3600}],
+         "auditoria": {"achados": [{"nivel": "alto", "nome": "TI-Ivan", "servico": "RDP"}]}}
+    pres = [{"evento": "entrou", "desconhecido": True, "nome": "x", "t": datetime(2026, 12, 9, 23, 10).timestamp()}]
+    t = rede.texto_briefing(d, pres, dt)
+    assert "40 aparelhos" in t and "Novos" in t and "23:10" in t and "TI-Ivan: RDP" in t
+    assert rede.briefing_vencido("2026-12-09", dt) and not rede.briefing_vencido("2026-12-10", dt)
+    assert not rede.briefing_vencido(None, datetime(2026, 12, 10, 6, 0))
