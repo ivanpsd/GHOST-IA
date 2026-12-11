@@ -101,7 +101,7 @@ def test_rotas_novas_chat_seguranca_memoria_saude(tmp_path, monkeypatch):
     memoria._salvar_fatos([{"texto": "gosta de café", "data": "2026-12-01"}])
     automacoes.ensinar("mapa", "mostrar o link neural da rede")
     rede._salvar({"aa-bb-cc-00-00-01": {"mac": "aa-bb-cc-00-00-01", "ip": "10.0.0.5", "nome": "PC1",
-                                         "ultima_vez": 9e12, "primeira_vez": 1}})
+                                         "ultima_vez": 9e12, "primeira_vez": 9e12}})
     recebidos = []
     painel.definir_entrada(recebidos.append)
     monkeypatch.setattr(painel, "PORTA", 0)
