@@ -135,6 +135,12 @@ TOOLS = [
             "espaco_em_disco", "memoria", "endereco_ip", "programas_abertos", "data_e_hora", "bateria", "uso_de_cpu"]}},
             "required": ["item"]}}},
     {"type": "function", "function": {
+        "name": "noticias_do_dia",
+        "description": ("Notícias de hoje que importam para a empresa (segurança digital, fiscal, setor de alimentos, "
+                        "logística), já filtradas, com o porquê. Use para 'quais as notícias?', 'tem algo para nos "
+                        "precavermos?'. Para outro assunto específico, use pesquisar_web."),
+        "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {
         "name": "consultar_rede",
         "description": ("Rede da empresa, SOMENTE LEITURA: aparelhos ligados (listar), procurar uma máquina (por "
                         "apelido, responsável, departamento, nome, IP), aparelhos novos nas últimas 24 h, internet agora, "
@@ -252,7 +258,7 @@ def _consulta(item):
 # Ferramentas que trazem texto escrito por OUTRAS pessoas / de fora do Ghost
 EXTERNAS = {"consultar_emails", "consultar_agenda", "ver_planilha", "calcular_planilha", "olhar_camera",
             "olhar_tela", "listar_notificacoes", "buscar_memoria", "listar_tarefas",
-            "consultar_sistema", "resumo_do_dia", "consultar_rede", "consultar_maquinas"}   # nomes de máquinas vêm de fora
+            "consultar_sistema", "resumo_do_dia", "consultar_rede", "consultar_maquinas", "noticias_do_dia"}   # nomes de máquinas vêm de fora
 # Ferramentas que AGEM (depois de ler algo externo, só com confirmação por voz)
 ACOES = {"abrir_aplicativo", "fechar_aplicativo", "abrir_site", "pesquisar_web", "digitar_texto",
          "pressionar_teclas", "comando_ghost", "criar_skill", "definir_saudacao",
@@ -283,6 +289,7 @@ GRUPOS = [
      r"atualizac|agente|meshcentral|ligada desde|departamento|setor|link neural|renome|apelid|segur|invas|"
      r"desconhecid|suspeit|porta|vulnerab|audit|entrou|saiu|estranh|intrus",
      {"consultar_rede", "nomear_maquina", "consultar_maquinas", "departamentos_rede"}),
+    (r"noticia|manchete|novidade|aconteceu|precav|jornal", {"noticias_do_dia"}),
     (r"segundo plano|tarefa|enquanto|monitor|acompanh|fique de olho|verifique a cada", {"tarefa_segundo_plano",
                                                                                        "listar_tarefas"}),
 ]
@@ -520,6 +527,9 @@ def executar(nome, args, falar, pedir_confirmacao):
             from ghost.ia import tarefas
             return tarefas.listar(), True
 
+        if nome == "noticias_do_dia":
+            from ghost.servicos import noticias
+            return noticias.ultimas(), True
         if nome == "consultar_rede":
             from ghost.servicos import rede
             acao = args.get("acao", "listar")
