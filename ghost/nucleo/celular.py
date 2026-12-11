@@ -442,7 +442,7 @@ def qr_svg(texto):
 
     import segno
     buf = io.BytesIO()
-    segno.make(texto, error="m").save(buf, kind="svg", scale=6, border=2, dark="#120d09", light="#f5ead6",
+    segno.make(texto, error="m").save(buf, kind="svg", scale=6, border=2, dark="#000000", light="#ffffff",
                                       xmldecl=False, svgns=True)
     return buf.getvalue().decode("utf-8")
 
@@ -533,7 +533,7 @@ class _RotasCelular(BaseHTTPRequestHandler):
         if rota == "manifest.webmanifest":
             return self._responder(200, {
                 "name": "Ghost", "short_name": "Ghost", "lang": "pt-BR", "display": "standalone",
-                "start_url": "/celular", "scope": "/", "background_color": "#0d0a08", "theme_color": "#0d0a08",
+                "start_url": "/celular", "scope": "/", "background_color": "#000000", "theme_color": "#000000",
                 "icons": [{"src": "icone-192.png", "sizes": "192x192", "type": "image/png"},
                           {"src": "icone-512.png", "sizes": "512x512", "type": "image/png"}]},
                 "application/manifest+json; charset=utf-8")

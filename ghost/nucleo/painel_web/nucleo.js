@@ -4,13 +4,13 @@
   "use strict";
   const calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ESTADOS = {
-    espera:   { rotulo: "Em espera",      cor: "#9a8770", brilho: .42, giro: .25, raio: 1.00 },
-    ouvindo:  { rotulo: "Ouvindo",        cor: "#e8b04b", brilho: .85, giro: .55, raio: 1.10 },
-    pensando: { rotulo: "Pensando",       cor: "#ff8a3a", brilho: .95, giro: 1.7, raio: 1.02 },
-    falando:  { rotulo: "Falando",        cor: "#ffb35c", brilho: .90, giro: .7,  raio: 1.05 },
-    conversa: { rotulo: "Conversa ativa", cor: "#f0c46a", brilho: .62, giro: .4,  raio: 1.04 },
-    dormindo: { rotulo: "Dormindo",       cor: "#5b4a3a", brilho: .14, giro: .08, raio: .92 },
-    erro:     { rotulo: "Erro",           cor: "#e0503a", brilho: .80, giro: .9,  raio: 1.00 },
+    espera:   { rotulo: "Em espera",      cor: "#8c8c8c", brilho: .42, giro: .25, raio: 1.00 },
+    ouvindo:  { rotulo: "Ouvindo",        cor: "#ffffff", brilho: .85, giro: .55, raio: 1.10 },
+    pensando: { rotulo: "Pensando",       cor: "#cfcfcf", brilho: .95, giro: 1.7, raio: 1.02 },
+    falando:  { rotulo: "Falando",        cor: "#f2f2f2", brilho: .90, giro: .7,  raio: 1.05 },
+    conversa: { rotulo: "Conversa ativa", cor: "#e6e6e6", brilho: .62, giro: .4,  raio: 1.04 },
+    dormindo: { rotulo: "Dormindo",       cor: "#555555", brilho: .14, giro: .08, raio: .92 },
+    erro:     { rotulo: "Erro",           cor: "#ff5a52", brilho: .80, giro: .9,  raio: 1.00 },
   };
 
   function criar(cv) {
@@ -156,8 +156,8 @@
     erro:     { rotulo: "Erro",           anger: .9 },
   };
 
-  function criar(cv) {
-    const FPS = calmo ? 6 : 30;
+  function criar(cv, opcoes = {}) {
+    const FPS = calmo ? 6 : (opcoes.fps || 30);
     const PW = 480, PH = 270, S = PW / 192;
     const EMBERS = 60, ASH = 60, WATCHERS = 7;
     const cinza = (pal, k = 1) => pal.map(c => { const v = Math.min(255, (c[0] * .3 + c[1] * .59 + c[2] * .11) * k); return [v, v, v]; });

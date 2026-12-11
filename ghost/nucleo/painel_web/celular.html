@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ghost</title>
-<meta name="theme-color" content="#0d0a08">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,25 +12,26 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Spectral:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=Cormorant+Garamond:ital@1&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* App do celular: três telas — parear (1ª vez), PIN (ao abrir) e conversa. Mesmo visual do painel do PC. */
 :root {
-  --obsidiana: #0d0a08; --tabua: #17110c; --tabua-2: #1f1710;
-  --fio: rgba(232, 176, 75, .16); --fio-forte: rgba(232, 176, 75, .38);
-  --brasa: #ff6a1a; --ouro: #e8b04b; --cinza-quente: #e9dcc6; --apagado: #9a8770; --sangue: #e0503a; --verdete: #8fbf9f;
-  --f-titulo: "Cinzel", Georgia, serif; --f-texto: "Spectral", Georgia, serif; --f-numero: "JetBrains Mono", Consolas, monospace;
+  --obsidiana: #000000; --tabua: #0b0b0b; --tabua-2: #121212;
+  --fio: rgba(255, 255, 255, 0.096); --fio-forte: rgba(255, 255, 255, 0.228);
+  --brasa: #f2f2f2; --ouro: #ffffff; --cinza-quente: #e6e6e6; --apagado: #8c8c8c; --sangue: #ff5a52; --verdete: #8fbf9f;
+  --f-titulo: "Doto", "JetBrains Mono", monospace; --f-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --f-numero: "JetBrains Mono", Consolas, monospace;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
-body { background: var(--obsidiana); color: var(--cinza-quente); font: 16px/1.45 var(--f-texto); -webkit-tap-highlight-color: transparent; }
+body { background: var(--obsidiana); color: var(--cinza-quente); font: 16px/1.45 var(--f-texto); -webkit-tap-highlight-color: transparent;
+  background-image: radial-gradient(circle, rgba(255,255,255,.08) 1px, transparent 1.5px); background-size: 13px 13px; }
 .lateral { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 button { font: inherit; cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--brasa); outline-offset: 2px; }
 .botao { font: 700 13px var(--f-titulo); letter-spacing: .12em; text-transform: uppercase; color: var(--obsidiana);
-  background: linear-gradient(180deg, #f3c56a, var(--ouro) 45%, #b9792a); border: 1px solid #f6d48d; border-radius: 10px; padding: 12px 16px; }
+  background: linear-gradient(180deg, #ffffff, var(--ouro) 45%, #d9d9d9); border: 1px solid #ffffff; border-radius: 10px; padding: 12px 16px; }
 .botao[disabled] { opacity: .6; cursor: progress; }
 .botao-2 { font: 600 13px var(--f-texto); color: var(--ouro); background: transparent; border: 1px solid var(--fio-forte); border-radius: 999px; padding: 6px 12px; }
 input { font: 16px var(--f-texto); color: var(--cinza-quente); background: var(--obsidiana); border: 1px solid var(--fio-forte);
@@ -41,7 +42,7 @@ input { font: 16px var(--f-texto); color: var(--cinza-quente); background: var(-
 /* ---------- telas de acesso */
 .acesso { min-height: 100%; display: grid; place-items: center; padding-block: calc(24px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)); }
 .acesso-caixa { width: min(380px, 100%); display: grid; gap: 14px; text-align: center; }
-.acesso canvas { width: 150px; height: 150px; border-radius: 50%; justify-self: center; }
+.acesso canvas { width: 260px; height: 146px; border-radius: 10px; justify-self: center; }
 .acesso h1 { margin: 0; font: 700 26px var(--f-titulo); letter-spacing: .3em; color: var(--ouro); }
 .acesso h2 { margin: 0; font: 600 13px var(--f-titulo); letter-spacing: .2em; text-transform: uppercase; color: var(--apagado); }
 .campo { display: grid; gap: 6px; text-align: left; }
@@ -49,22 +50,22 @@ input { font: 16px var(--f-texto); color: var(--cinza-quente); background: var(-
 #codigo { font: 600 22px var(--f-numero); letter-spacing: .3em; text-align: center; text-transform: uppercase; }
 .pin-pontos { display: flex; justify-content: center; gap: 12px; margin: 4px 0; }
 .pin-pontos i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--ouro); }
-.pin-pontos i.cheio { background: var(--ouro); box-shadow: 0 0 10px rgba(255,106,26,.6); }
+.pin-pontos i.cheio { background: var(--ouro); box-shadow: 0 0 10px rgba(255,255,255,.6); }
 .teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .teclado button { font: 600 22px var(--f-numero); color: var(--cinza-quente); background: var(--tabua-2); border: 1px solid var(--fio);
   border-radius: 14px; padding: 14px 0; }
-.teclado button:active { background: #2b1f15; }
+.teclado button:active { background: #1e1e1e; }
 
 /* ---------- app */
 .app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .topo { display: flex; align-items: center; gap: 10px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: 8px; border-bottom: 1px solid var(--fio); }
-.topo h1 { margin: 0 auto 0 0; font: 700 20px var(--f-titulo); letter-spacing: .3em; color: var(--ouro); text-shadow: 0 0 14px rgba(255,106,26,.4); }
+.topo h1 { margin: 0 auto 0 0; font: 700 20px var(--f-titulo); letter-spacing: .3em; color: var(--ouro); text-shadow: 0 0 14px rgba(255,255,255,.4); }
 .pilula { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--fio-forte);
   font: 600 11px var(--f-titulo); letter-spacing: .12em; text-transform: uppercase; }
 .pilula i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
 .icone-botao { background: none; border: 1px solid var(--fio); color: var(--apagado); border-radius: 8px; padding: 4px 9px; font-size: 13px; }
-.cena { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center; padding-block: 10px; border-bottom: 1px solid var(--fio); }
-.cena canvas { width: 104px; height: 104px; border-radius: 50%; display: block; }
+.cena { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; padding-block: 10px; border-bottom: 1px solid var(--fio); }
+.cena canvas { width: 150px; height: 84px; border-radius: 8px; display: block; }
 .cena .estado { font: 700 15px var(--f-titulo); letter-spacing: .16em; text-transform: uppercase; }
 .cena .texto { font-style: italic; color: var(--apagado); font-size: 14px; overflow-wrap: anywhere; }
 .medidas { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; font: 12px var(--f-numero); color: var(--apagado); }
@@ -73,8 +74,8 @@ input { font: 16px var(--f-texto); color: var(--cinza-quente); background: var(-
 .msg { max-width: 86%; padding: 9px 13px; border-radius: 12px; overflow-wrap: anywhere; }
 .msg img { display: block; max-width: 100%; margin-top: 7px; border-radius: 8px; border: 1px solid var(--fio); cursor: zoom-in; }
 .msg small { display: block; font: 11px var(--f-numero); color: var(--apagado); margin-top: 3px; }
-.msg.voce { align-self: flex-end; background: #3a2414; border: 1px solid rgba(255,106,26,.35); border-bottom-right-radius: 4px; }
-.msg.ghost { align-self: flex-start; background: var(--tabua-2); border: 1px solid var(--fio); border-bottom-left-radius: 4px; color: #f0d9a8; }
+.msg.voce { align-self: flex-end; background: #f2f2f2; color: #000; border: 1px solid rgba(255,255,255,.35); border-bottom-right-radius: 4px; }
+.msg.ghost { align-self: flex-start; background: var(--tabua-2); border: 1px solid var(--fio); border-bottom-left-radius: 4px; color: #e6e6e6; }
 .msg.sistema { align-self: center; color: var(--apagado); font-style: italic; font-size: 14px; text-align: center; }
 .digitando { align-self: flex-start; color: var(--apagado); font-style: italic; font-size: 14px; }
 .confirmar { display: flex; gap: 10px; justify-content: center; }
@@ -87,7 +88,7 @@ input { font: 16px var(--f-texto); color: var(--cinza-quente); background: var(-
 #form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
 .mic { width: 48px; border-radius: 10px; border: 1px solid var(--fio-forte); background: var(--tabua-2); color: var(--ouro); font-size: 20px; }
 .mic.gravando { background: var(--sangue); color: #fff; border-color: var(--sangue); animation: pulsar 1s infinite; }
-@keyframes pulsar { 50% { box-shadow: 0 0 0 8px rgba(224,80,58,.2); } }
+@keyframes pulsar { 50% { box-shadow: 0 0 0 8px rgba(255,90,82,.2); } }
 @media (prefers-reduced-motion: reduce) { .mic.gravando { animation: none; } }
 </style>
 </head>
@@ -184,7 +185,7 @@ input { font: 16px var(--f-texto); color: var(--cinza-quente); background: var(-
   function mostrar(nome) {
     for (const [k, el] of Object.entries(telas)) el.hidden = k !== nome;
     const id = { parear: "nucleo-parear", pin: "nucleo-pin", app: "nucleo" }[nome];
-    if (!nucleos[id]) nucleos[id] = window.GhostNucleo.criar($(id));
+    if (!nucleos[id]) nucleos[id] = window.GhostOlho.criar($(id), { fps: 20 });   // o Olho (20 quadros: poupa bateria)
     return nucleos[id];
   }
 

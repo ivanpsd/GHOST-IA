@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ghost · Link neural da rede</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=Cormorant+Garamond:ital@1&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* HUD "link neural": a rede como um sistema nervoso. Internet no topo, o roteador no centro, cada grupo
    (departamento ou tipo de aparelho) é um gânglio e cada aparelho um neurônio. Só mostra; não comanda nada. */
 :root {
-  --obsidiana: #0d0a08; --tabua: #17110c; --tabua-2: #1f1710;
-  --fio: rgba(232, 176, 75, .16); --fio-forte: rgba(232, 176, 75, .38);
-  --brasa: #ff6a1a; --ouro: #e8b04b; --cinza-quente: #e9dcc6; --apagado: #9a8770;
-  --sangue: #e0503a; --verdete: #8fbf9f;
-  --f-titulo: "Cinzel", Georgia, serif; --f-texto: "Spectral", Georgia, serif;
+  --obsidiana: #000000; --tabua: #0b0b0b; --tabua-2: #121212;
+  --fio: rgba(255, 255, 255, 0.096); --fio-forte: rgba(255, 255, 255, 0.228);
+  --brasa: #e0b04a; --ouro: #ffffff; --cinza-quente: #e6e6e6; --apagado: #8c8c8c;
+  --sangue: #ff5a52; --verdete: #8fbf9f;
+  --f-titulo: "Doto", "JetBrains Mono", monospace; --f-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --f-numero: "JetBrains Mono", Consolas, monospace;
   color-scheme: dark;
 }
@@ -45,8 +45,8 @@ input[type=search]:focus { outline: 2px solid var(--brasa); outline-offset: 1px;
 canvas { position: fixed; inset: 0; display: block; }
 #ficha {
   position: fixed; top: 76px; right: 16px; z-index: 3; width: 320px; max-height: calc(100% - 100px); overflow: auto;
-  background: rgba(23, 17, 12, .94); border: 1px solid var(--fio-forte); border-radius: 10px; padding: 16px 18px;
-  box-shadow: 0 0 40px rgba(255, 106, 26, .08);
+  background: rgba(10, 10, 10, .94); border: 1px solid var(--fio-forte); border-radius: 10px; padding: 16px 18px;
+  box-shadow: 0 0 40px rgba(255, 255, 255, .08);
 }
 #ficha h2 { margin: 0 0 2px; font: 700 16px var(--f-titulo); letter-spacing: .08em; color: var(--ouro); }
 #ficha .sub { color: var(--apagado); font-size: 13px; margin-bottom: 10px; }
@@ -70,7 +70,7 @@ canvas { position: fixed; inset: 0; display: block; }
   color: var(--apagado); text-transform: uppercase; }
 #ficha .acao { background: var(--tabua-2); border: 1px solid var(--fio-forte); color: var(--cinza-quente); border-radius: 6px;
   padding: 6px 10px; font: 13px var(--f-texto); cursor: pointer; }
-#ficha .acao.perigo { border-color: rgba(224, 80, 58, .6); color: #f3b3a8; }
+#ficha .acao.perigo { border-color: rgba(255, 90, 82, .6); color: #f3b3a8; }
 #ficha .acao:disabled { opacity: .45; cursor: default; }
 #ficha .acao:focus-visible { outline: 2px solid var(--brasa); outline-offset: 2px; }
 #ficha .toner { margin-top: 12px; font-size: 13px; }
@@ -85,7 +85,7 @@ canvas { position: fixed; inset: 0; display: block; }
 #legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 #rodape { position: fixed; right: 16px; bottom: 14px; z-index: 3; font: 12px var(--f-numero); color: var(--apagado); }
 #dica {
-  position: fixed; z-index: 4; pointer-events: none; background: rgba(13, 10, 8, .95); border: 1px solid var(--fio-forte);
+  position: fixed; z-index: 4; pointer-events: none; background: rgba(0, 0, 0, .95); border: 1px solid var(--fio-forte);
   border-radius: 6px; padding: 6px 9px; font-size: 13px; max-width: 260px;
 }
 #dica small { display: block; color: var(--apagado); font-family: var(--f-numero); font-size: 11.5px; }
@@ -110,11 +110,11 @@ canvas { position: fixed; inset: 0; display: block; }
 <div id="dica" hidden></div>
 <aside id="ficha" hidden aria-live="polite"></aside>
 <div id="legenda">
-  <span><i style="background:#e8b04b"></i>ligado</span>
-  <span><i style="background:#4a3d31"></i>desligado</span>
+  <span><i style="background:#ffffff"></i>ligado</span>
+  <span><i style="background:#333333"></i>desligado</span>
   <span><i style="background:#8fbf9f"></i>com agente (MeshCentral)</span>
-  <span><i style="background:#e0503a"></i>fora do ar / alerta</span>
-  <span><i style="border:2px solid #ff6a1a;background:none"></i>crítico</span>
+  <span><i style="background:#ff5a52"></i>fora do ar / alerta</span>
+  <span><i style="border:2px solid #e0b04a;background:none"></i>crítico</span>
   <span>● computador · ■ impressora · ⬢ servidor · ▲ câmera · ◆ roteador</span>
 </div>
 <div id="rodape"></div>
@@ -122,8 +122,8 @@ canvas { position: fixed; inset: 0; display: block; }
 "use strict";
 const TOKEN = "__GHOST_TOKEN__";
 const DEMO = TOKEN.startsWith("__");
-const COR = { ouro: "#e8b04b", brasa: "#ff6a1a", sangue: "#e0503a", verdete: "#8fbf9f", apagado: "#9a8770",
-              morto: "#4a3d31", texto: "#e9dcc6", fio: "rgba(232,176,75,.16)" };
+const COR = { ouro: "#ffffff", brasa: "#e0b04a", sangue: "#ff5a52", verdete: "#8fbf9f", apagado: "#8c8c8c",
+              morto: "#333333", texto: "#e6e6e6", fio: "rgba(255,255,255,0.096)" };
 const tela = document.getElementById("tela"), ctx = tela.getContext("2d");
 const $ = (id) => document.getElementById(id);
 let dados = null, nos = [], arestas = [], pulsos = [], sobre = null, escolhido = null, filtro = "todos", busca = "";
@@ -254,7 +254,7 @@ function quadro(t) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   const g = ctx.createRadialGradient(W / 2, H / 2 + 34, 0, W / 2, H / 2 + 34, Math.max(W, H) * .6);
-  g.addColorStop(0, "rgba(255,106,26,.07)"); g.addColorStop(1, "rgba(13,10,8,0)");
+  g.addColorStop(0, "rgba(255,255,255,.07)"); g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   if (!dados) return requestAnimationFrame(quadro);
   const foco = escolhido || sobre;
@@ -295,7 +295,7 @@ function quadro(t) {
     if (n.novo || n.alerta || n.fora) r += Math.sin(t / 300 + (n.fase || 0)) * 1.2;
     if (n.ligado && n.tipo !== "ganglio") { ctx.shadowColor = c; ctx.shadowBlur = n === foco ? 22 : 12; }
     forma(n, n.x, n.y, r);
-    ctx.fillStyle = n.ligado ? c : "rgba(74,61,49,.55)";
+    ctx.fillStyle = n.ligado ? c : "rgba(60,60,60,.55)";
     ctx.fill(); ctx.shadowBlur = 0;
     if (n.tipo === "desconhecido") { ctx.setLineDash([3, 3]); ctx.strokeStyle = COR.apagado; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); }
     if (n.critico) { forma(n, n.x, n.y, r + 4.5); ctx.strokeStyle = COR.brasa; ctx.lineWidth = 1.6; ctx.stroke(); }
@@ -304,7 +304,7 @@ function quadro(t) {
     // rótulos
     const grande = ["internet", "roteador", "ganglio"].includes(n.tipo);
     ctx.fillStyle = grande ? COR.ouro : n.ligado ? COR.texto : COR.apagado;
-    ctx.font = grande ? "700 12px Cinzel, Georgia, serif" : "11px Spectral, Georgia, serif";
+    ctx.font = grande ? "700 12px \"JetBrains Mono\", Consolas, monospace" : "11px \"IBM Plex Sans\", \"Segoe UI\", sans-serif";
     let txt = n.tipo === "ganglio" ? `${n.rotulo} · ${n.qtd}` : n.rotulo;
     if (!grande && txt.length > 16) txt = txt.slice(0, 15) + "…";
     if (v && (grande || nos.length < 70 || n === foco)) ctx.fillText(txt, n.x, n.y + r + (n.critico ? 8 : 5));
