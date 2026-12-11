@@ -273,3 +273,7 @@ def test_desconhecido_so_quem_e_novo_ou_sem_nome():
     assert not rede.desconhecido({"primeira_vez": agora, "apelido": "Câmera"}, agora)
     assert rede.achados_de({"mac": "m"}, [23], "impressora")[0]["nivel"] == "medio"
     assert rede.achados_de({"mac": "m"}, [23], "roteador")[0]["nivel"] == "alto"
+
+
+def test_nome_padrao_da_brother_e_impressora():
+    assert rede.tipo_aparelho({"nome": "BRN001BA97D367C", "ip": "1.1.1.9"}) == "impressora"

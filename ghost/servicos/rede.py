@@ -742,7 +742,7 @@ def tipo_aparelho(a, gateway=None):
         return "roteador"
     if re.search(r"SERVIDOR|SERVER|\bSRV|NAS\b", nome):
         return "servidor"
-    if re.search(r"IMP|PRINT|NPI[0-9A-F]{6}|^ *SEC[0-9A-F]{12}|EPSON|BROTHER|HP[0-9A-F]{6}", nome):
+    if re.search(r"IMP|PRINT|NPI[0-9A-F]{6}|^ *SEC[0-9A-F]{12}|EPSON|BROTHER|HP[0-9A-F]{6}|\bBR[NW][0-9A-F]{12}", nome):
         return "impressora"
     if re.search(r"CAM|DVR|NVR|INTELBRAS|HIKVISION", nome):
         return "camera"
