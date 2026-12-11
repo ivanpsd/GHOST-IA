@@ -1313,9 +1313,16 @@ def marcar_situacao(mac, situacao):
     return a
 
 
-def desconhecido(a):
-    """Sem marcação de conhecido/suspeito e sem apelido/responsável = ninguém disse o que é."""
-    return not a.get("situacao") and not (a.get("apelido") or a.get("responsavel"))
+CONFIANCA_DIAS = 7               # aparelho com nome na rede há mais de 7 dias já é "da casa" (não fica alertando)
+
+
+def desconhecido(a, agora=None):
+    """Ninguém disse o que é E (não tem nome na rede OU apareceu há menos de 7 dias). Função pura.
+    PC com nome de rede (ex.: ADM-PAULA) que está aí há semanas não é estranho; celular sem nome que surgiu ontem é."""
+    if a.get("situacao") or a.get("apelido") or a.get("responsavel"):
+        return False
+    recente = (agora or time.time()) - a.get("primeira_vez", 0) < CONFIANCA_DIAS * 86400
+    return not a.get("nome") or recente
 
 
 # ---------------------------------------------------------------- presença (quem entrou / saiu)
@@ -1380,6 +1387,9 @@ def achados_de(a, portas, tipo):
         servico, nivel, porque = PORTAS_RISCO[p]
         if p == 9100 and tipo == "impressora":
             continue
+        if p in (21, 23) and tipo == "impressora":
+            nivel, porque = "medio", (f"{servico} ligado na impressora (vem de fábrica). Desative no painel web da "
+                                      "impressora e troque a senha padrão do administrador.")
         if p in (80, 8080) and tipo == "camera":
             nivel = "medio"
         if p == 445 and tipo == "servidor":

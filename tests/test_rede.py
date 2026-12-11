@@ -262,3 +262,14 @@ def test_auditoria_ajusta_risco_pelo_tipo():
 def test_fabricante_pela_lista_reserva_do_wireshark():
     t = rede.ler_manuf("# comentário\n00:00:0C\tCisco\tCisco Systems, Inc\nD8:36:5F\tIntelbr\tIntelbras\n00:1B:C5:00:00/36\tX\tY\n")
     assert t == {"00000c": "Cisco Systems, Inc", "d8365f": "Intelbras"}
+
+
+def test_desconhecido_so_quem_e_novo_ou_sem_nome():
+    agora = 1_000_000_000
+    velho = agora - 30 * 86400
+    assert not rede.desconhecido({"nome": "ADM-PAULA", "primeira_vez": velho}, agora)
+    assert rede.desconhecido({"nome": None, "primeira_vez": velho}, agora)
+    assert rede.desconhecido({"nome": "CELULAR-X", "primeira_vez": agora - 3600}, agora)
+    assert not rede.desconhecido({"primeira_vez": agora, "apelido": "Câmera"}, agora)
+    assert rede.achados_de({"mac": "m"}, [23], "impressora")[0]["nivel"] == "medio"
+    assert rede.achados_de({"mac": "m"}, [23], "roteador")[0]["nivel"] == "alto"
