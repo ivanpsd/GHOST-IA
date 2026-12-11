@@ -3,11 +3,11 @@ GHOST - Painel visual (HUD) no topo da tela.
 
 Uma faixa discreta, sempre visível e "atravessável" (o clique passa para a
 janela de baixo), que mostra o que o Ghost está fazendo:
-  ● cinza-quente  em espera (ouvindo só a palavra "Ghost")
-  ● ouro          ouvindo você
-  ● brasa         entendendo / pensando
-  ● laranja claro falando (mostra a frase)
-  ● vermelho      erro
+  ● cinza     em espera (ouvindo só a palavra "Ghost")
+  ● branco    ouvindo você
+  ● prata     entendendo / pensando
+  ● branco    falando (mostra a frase)
+  ● vermelho  erro
 A tela completa de indicadores é o painel (ghost/nucleo/painel.py): "Ghost, abrir painel".
 Fica quase transparente quando está em espera.
 Por voz: "Ghost, esconder faixa" / "Ghost, mostrar faixa".
@@ -22,14 +22,14 @@ TRANSPARENCIA_ATIVO = 0.92
 TRANSPARENCIA_ESPERA = 0.35
 VOLTA_A_ESPERA_S = 6        # segundos sem novidade até voltar ao modo espera
 
-# mesma paleta da tela de indicadores (brasa e ouro)
-CORES = {"espera": "#9a8770", "ouvindo": "#e8b04b", "pensando": "#ff8a3a", "falando": "#ffb35c", "erro": "#e0503a",
-         "conversa": "#f0c46a", "dormindo": "#5b4a3a"}
+# mesma paleta do painel (tema do wallpaper): preto e branco; vermelho só no erro
+CORES = {"espera": "#8c8c8c", "ouvindo": "#ffffff", "pensando": "#bdbdbd", "falando": "#f2f2f2", "erro": "#ff5a52",
+         "conversa": "#e6e6e6", "dormindo": "#444444"}
 ROTULOS = {"espera": "GHOST · em espera", "ouvindo": "GHOST · ouvindo", "pensando": "GHOST · pensando",
            "falando": "GHOST · falando", "erro": "GHOST · erro", "conversa": "GHOST · conversa ativa",
            "dormindo": "GHOST · dormindo"}
 DISCRETOS = ("espera", "dormindo")     # estados com o painel quase transparente
-FUNDO, TEXTO, TEXTO_FRACO = "#120d09", "#e9dcc6", "#9a8770"
+FUNDO, TEXTO, TEXTO_FRACO = "#000000", "#e6e6e6", "#8c8c8c"
 
 _fila = queue.Queue()
 _repouso = ["espera", ""]    # para onde o painel volta quando nada acontece (muda com a conversa / dormindo)

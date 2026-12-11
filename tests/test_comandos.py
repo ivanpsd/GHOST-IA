@@ -146,3 +146,10 @@ def test_pergunta_sobre_skill_nao_comeca_gravacao(auto, monkeypatch):
     assert automacoes.executar("Você é capaz de aprender uma skill?", lambda t: None) is False
     assert not chamado
     assert automacoes.executar("você é capaz de aprender uma skill?", lambda t: None, direto=True) is True
+
+
+@pytest.mark.parametrize("frase,ingles", [("Ah, do your part now.", True), ("Abre o painel agora.", False),
+                                          ("Thank you.", True), ("Obrigado.", False), ("Gravar e esquil", False),
+                                          ("What is your name?", True), ("Abre o Excel, please.", False)])
+def test_detecta_whisper_em_ingles(app, frase, ingles):
+    assert app.parece_ingles(frase) is ingles

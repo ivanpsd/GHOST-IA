@@ -50,3 +50,33 @@ def test_frase_da_pausa_diz_o_que_mede():
     assert "1 hora e 30 minutos" in alertas.texto_pausa(90)
     assert "2 horas usando" in alertas.texto_pausa(120)
     assert alertas.PAUSA_APOS_MIN == 60 and alertas.PARADO_CONTA_COMO_PAUSA_MIN == 3
+
+
+def _av(texto, prio="normal", t=0):
+    return {"t": t, "texto": texto, "prioridade": prio, "chave": None}
+
+
+def test_muitos_avisos_viram_resumo():
+    itens = [_av("Senhor, WhatsApp: DEVOLUÇÕES.", t=1), _av("Senhor, WhatsApp: DEVOLUÇÕES.", t=2),
+             _av("Senhor, WhatsApp: Jorge.", t=3), _av("Senhor, Outlook: Banco Itaú.", t=4),
+             _av("Senhor, o SERVIDOR-SADIN caiu.", "critica", t=5)]
+    r = avisos.resumir(itens)
+    assert r.startswith("Senhor, 5 avisos. O SERVIDOR-SADIN caiu.")
+    assert "WhatsApp: DEVOLUÇÕES (2), Jorge." in r and "Outlook: Banco Itaú." in r
+    assert avisos.resumir(itens[:2]) == avisos._juntar(itens[:2])           # poucos: como antes
+
+
+def test_fora_do_pc_junta_e_resume_na_volta(monkeypatch):
+    falado, celular, ocioso = [], [], [600]
+    monkeypatch.setattr(avisos, "_falar", falado.append)
+    monkeypatch.setattr(avisos, "_celular", celular.append)
+    monkeypatch.setattr(avisos, "_ocioso", lambda: ocioso[0])
+    avisos._ausencia.update(fora=False, itens=[], enviados=0, ultimo_envio=0)
+    avisos.anunciar("Senhor, WhatsApp: Jorge.")
+    assert avisos._cuidar_ausencia(1000) is True and not falado and not avisos._fila
+    avisos.anunciar("Senhor, o SERVIDOR-SADIN caiu.", "critica")
+    avisos._cuidar_ausencia(1001)
+    assert celular and "SERVIDOR-SADIN" in celular[-1]                        # crítico vai na hora para o chat
+    ocioso[0] = 2
+    assert avisos._cuidar_ausencia(1100) is False
+    assert falado and falado[0].startswith("Enquanto o senhor esteve fora.") and "Jorge" in falado[0]

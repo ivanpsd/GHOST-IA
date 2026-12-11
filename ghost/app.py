@@ -408,6 +408,7 @@ def carregar_env(caminho=None):
 MODELOS_GROQ = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]  # principal: tentados nesta ordem
 MODELOS_GEMINI = ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite"]  # reserva: tentados em ordem
 MODELO_TRANSCRICAO = "whisper-large-v3-turbo"                  # voz -> texto (Groq)
+MODELO_TRANSCRICAO_RESERVA = "whisper-large-v3"      # mais lento e mais preciso: só quando o turbo erra o idioma
 ESFORCO_RACIOCINIO = "medium"  # "low" responde mais rápido, mas erra/recusa mais perguntas simples
 MOSTRAR_TEMPOS = True          # imprime quanto tempo cada etapa levou
 SAUDAR_APOS_MINUTOS = 30       # chamado depois desse tempo parado, ele cumprimenta antes de responder
@@ -840,18 +841,43 @@ def gravar_enquanto_segurar():
         wf.writeframes(pcm)
     return byte_io.getvalue()
 
+INGLES = set("the you your yours now do does is are was what to of and it my me this that for with on in part please "
+             "can i im it's don't you're thank thanks yeah okay go get".split())
+PORTUGUES = set("o a os as de do da que e um uma para pra com não nao eu você voce ele isso esse essa no na abre abrir "
+                "me meu minha por favor ghost senhor tá ta é".split())
+
+
+def parece_ingles(texto):
+    """O Whisper às vezes 'traduz' a fala para inglês ('abre o painel agora' -> 'Ah, do your part now').
+    True se a frase parece inglês e não português (função pura)."""
+    p = re.findall(r"[a-zà-ú']+", (texto or "").lower())
+    if not p or re.search(r"[ãõçáéíóúâêô]", texto.lower()):
+        return False
+    en, pt = sum(w in INGLES for w in p), sum(w in PORTUGUES for w in p)
+    return en >= 2 and en > pt
+
+
+def _whisper(wav_bytes, nome_arquivo, modelo):
+    return (client_groq.audio.transcriptions.create(
+        file=(nome_arquivo, wav_bytes), model=modelo, language="pt", temperature=0.0,
+        # sem "prompt": testado, a dica "Ghost," fazia o Whisper APAGAR o nome ("Ghost, abre o Excel" -> "abre o
+        # Excel") e inventar frases em cima de ruído. Sem ela o nome sai certo e ruído vira só "."
+    ).text or "").strip()
+
+
 def transcrever(wav_bytes, nome_arquivo="comando.wav"):
-    """Whisper no Groq (rápido); se falhar, Google. Sem internet: levanta SemInternet."""
+    """Whisper no Groq (rápido); se sair inglês, refaz no modelo maior e depois no Google; se falhar, Google.
+    Sem internet: levanta SemInternet."""
     try:
-        resultado = client_groq.audio.transcriptions.create(
-            file=(nome_arquivo, wav_bytes),
-            model=MODELO_TRANSCRICAO,
-            language="pt",
-            temperature=0.0,
-            # sem "prompt": testado, a dica "Ghost," fazia o Whisper APAGAR o nome ("Ghost, abre o Excel" -> "abre o
-            # Excel") e inventar frases em cima de ruído. Sem ela o nome sai certo e ruído vira só "."
-        )
-        texto = (resultado.text or "").strip()
+        texto = _whisper(wav_bytes, nome_arquivo, MODELO_TRANSCRICAO)
+        if parece_ingles(texto):
+            print(f"\n[VOZ]: saiu em inglês ('{texto}'); refazendo com o modelo maior.")
+            painel.contar("voz_em_ingles")
+            texto2 = _whisper(wav_bytes, nome_arquivo, MODELO_TRANSCRICAO_RESERVA)
+            if parece_ingles(texto2) and nome_arquivo.endswith(".wav"):
+                with sr.AudioFile(io.BytesIO(wav_bytes)) as source:
+                    texto2 = recognizer.recognize_google(recognizer.record(source), language="pt-BR")
+            texto = texto2 or texto
         if not re.search(r"\w", texto) or any(a in texto.lower() for a in ALUCINACOES_WHISPER):
             raise sr.UnknownValueError()
         return texto
@@ -1002,7 +1028,8 @@ def iniciar_ghost():
     preaquecer_voz()                                                             # frases comuns saem instantâneas
     _ligar("rotina", rotina.iniciar, falar_local, ghost_ocupado, client_groq_fundo, automacoes.pedir_confirmacao)
     # tudo o que o Ghost fala sem ser perguntado passa pela central de avisos (fila única, espera silêncio)
-    _ligar("central de avisos", avisos.iniciar, falar_aviso, ghost_livre, ghost_falando)
+    _ligar("central de avisos", avisos.iniciar, falar_aviso, ghost_livre, ghost_falando, sistema.segundos_ocioso,
+           lambda t: painel.mensagem_celular("ghost", t))         # fora do PC: resume e manda ao chat
     _ligar("lembretes", lembretes.iniciar, avisos.para("alta"))
     _ligar("alertas", alertas.iniciar, avisos.para("normal"), ghost_ocupado)
     _ligar("rede", rede.iniciar, avisos.para("normal"), None)                # inventário da rede (só leitura)

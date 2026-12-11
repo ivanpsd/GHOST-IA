@@ -761,7 +761,7 @@ def fechar_janela():
 
 
 def iniciar(abrir=None, falar=None):
-    """Liga o servidor local e a coleta. abrir=None segue a preferência 'painel_ao_iniciar' (padrão: não; abre por voz).
+    """Liga o servidor local e a coleta. abrir=None segue a preferência 'painel_ao_iniciar' (padrão: sim, abre junto com o Ghost).
     falar: para o painel poder falar (ex.: testar uma skill gravada pelo botão)."""
     global _servidor, _falar
     if falar:
@@ -776,5 +776,5 @@ def iniciar(abrir=None, falar=None):
     threading.Thread(target=_servidor.serve_forever, daemon=True, name="painel-servidor").start()
     threading.Thread(target=_coletar, daemon=True, name="painel-coleta").start()
     print(f"\n[PAINEL]: pronto em {endereco()}")
-    if abrir if abrir is not None else preferencias.carregar().get("painel_ao_iniciar", False):
+    if abrir if abrir is not None else preferencias.carregar().get("painel_ao_iniciar", True):
         abrir_janela()
