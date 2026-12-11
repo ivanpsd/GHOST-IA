@@ -1,7 +1,7 @@
 <title>Painel do Ghost</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;800&family=IBM+Plex+Sans:wght@400;600&family=Cormorant+Garamond:ital@1&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* Layout: forja à noite — o Núcleo de brasa à esquerda, tábuas de indicadores à direita, crônica embaixo.
    Visual único e escuro de propósito (é a tela de um programa), por isso sem tema claro. */
@@ -314,6 +314,80 @@ table.grade { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .trilho button { width: auto; flex: 1; }
   .chat { height: calc(100vh - 330px); }
 }
+
+/* ================= TEMA "TOQUE FINAL" (preto, branco, pontilhado) ================= */
+:root {
+  --obsidiana: #000;
+  --tabua: #0b0b0b;
+  --tabua-2: #121212;
+  --fio: rgba(255, 255, 255, .09);
+  --fio-forte: rgba(255, 255, 255, .24);
+  --brasa: #f2f2f2;          /* destaque = branco */
+  --ouro: #ffffff;
+  --cinza-quente: #e6e6e6;
+  --apagado: #8c8c8c;
+  --sangue: #ff5a52;         /* cor só para o que exige atenção */
+  --ambar: #e0b04a;
+  --verdete: #9fd3b0;
+  --f-titulo: "Doto", "JetBrains Mono", monospace;
+  --f-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-numero: "JetBrains Mono", Consolas, monospace;
+  --f-gravura: "Cormorant Garamond", Georgia, serif;
+}
+body {
+  background-color: #000;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.11) 1px, transparent 1.5px),
+    radial-gradient(ellipse 45% 55% at 8% 35%, rgba(255,255,255,.05), transparent 70%);
+  background-size: 13px 13px, 100% 100%;
+  background-attachment: fixed;
+}
+/* pontilhado só nas bordas, como a mão do wallpaper; o centro fica limpo para leitura */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse 70% 75% at 60% 50%, #000 45%, rgba(0,0,0,.55) 75%, transparent 100%);
+}
+.app, .moldura, .modal { position: relative; z-index: 1; }
+
+.marca h1 { font: 800 30px/1 var(--f-titulo); letter-spacing: .28em; color: #fff;
+  text-shadow: 0 0 22px rgba(255,255,255,.35); }
+.marca span { font: italic 17px var(--f-gravura); color: #a8a8a8; }
+.pilula { font: 600 11px var(--f-numero); letter-spacing: .12em; }
+h2, h3, .cartao h2, .titulo { font-family: var(--f-numero) !important; letter-spacing: .18em; }
+
+button.exportar { font: 600 12px var(--f-numero); color: #000; background: #f2f2f2; border: 1px solid #fff;
+  box-shadow: 0 0 24px rgba(255,255,255,.18); }
+button.secundario { font: 600 12px var(--f-numero); color: #e6e6e6; }
+button.secundario:hover { background: rgba(255,255,255,.06); }
+
+.cartao, .kpi { background: rgba(10,10,10,.86) !important; border-color: var(--fio) !important;
+  backdrop-filter: blur(2px); }
+.kpi .n { color: #fff; }
+.kpi.atento .n { color: var(--ambar); }
+
+.trilho { background: linear-gradient(180deg, #050505, #000) !important; }
+.trilho .logo, .trilho > b:first-child { text-shadow: 0 0 14px rgba(255,255,255,.5); }
+.trilho button:hover { background: rgba(255,255,255,.05); }
+.trilho button[aria-selected=true] { color: #fff; background: rgba(255,255,255,.07); box-shadow: inset 2px 0 0 #fff; }
+
+.barra > b { background: linear-gradient(90deg, #3a3a3a, #bdbdbd 70%, #fff); }
+.alerta-chip.medio { border-color: rgba(224,176,74,.45); background: rgba(224,176,74,.07); }
+.selo-sit.desconhecido { color: var(--ambar); border-color: rgba(224,176,74,.5); }
+.grade tr:hover td { background: rgba(255,255,255,.035); }
+.luz { background: #333; }
+.avisos-skill { border-left-color: #fff; background: rgba(255,255,255,.04); }
+
+.balao.voce { background: #f2f2f2; color: #000; border-color: #fff; }
+.balao.ghost { background: #0d0d0d; color: #e6e6e6; }
+.compor, .sugestoes { background: #070707; }
+.compor textarea:focus { outline-color: #fff; }
+.qr { background: #fff; }
+.nucleo canvas { aspect-ratio: 16 / 9 !important; cursor: crosshair; image-rendering: pixelated; }
+.humor { font: 12px var(--f-numero); letter-spacing: .2em; text-transform: uppercase; color: #6f6f6f; margin-top: 4px; }
+.nucleo-legenda .estado { color: #fff !important; text-shadow: 0 0 16px rgba(255,255,255,.35); }
+.nucleo-legenda .texto { font: italic 18px var(--f-gravura); }
+.nucleo-legenda { margin-top: 6px; position: relative; z-index: 2; }
+.pilula { color: #e6e6e6 !important; }
 </style>
 
 <div class="app">
@@ -387,6 +461,7 @@ table.grade { width: 100%; border-collapse: collapse; font-size: 13.5px; }
           <div class="nucleo-legenda">
             <div class="estado" id="estado-nome">Em espera</div>
             <div class="texto" id="estado-texto">Segure F9 e fale</div>
+            <div class="humor" id="humor"></div>
           </div>
         </section>
         <section class="tabua dialogo" aria-label="Última conversa">
@@ -613,7 +688,8 @@ table.grade { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   const ESTADOS = window.GhostNucleo.ESTADOS;
   const MODOS = { normal: "modo normal", conversa: "conversa contínua", dormindo: "dormindo" };
 
-  const nucleo = window.GhostNucleo.criar($("nucleo"));
+  const nucleo = window.GhostOlho.criar($("nucleo"));
+  setInterval(() => { $("humor").textContent = "humor: " + nucleo.humor(); }, 500);
 
   /* =========================================================
      MINI-GRÁFICOS
@@ -624,17 +700,17 @@ table.grade { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     const v = valores.filter((x) => x != null);
     if (v.length < 2) return;
     const top = maximo || Math.max(...v, 1);
-    c.strokeStyle = "rgba(232,176,75,.10)"; c.lineWidth = 1;
+    c.strokeStyle = "rgba(255,255,255,.08)"; c.lineWidth = 1;
     for (const f of [.25, .5, .75]) { c.beginPath(); c.moveTo(0, H * f); c.lineTo(W, H * f); c.stroke(); }
     const x = (i) => (i / (v.length - 1)) * (W - 8) + 2, y = (n) => H - 4 - (Math.min(n, top) / top) * (H - 10);
     const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "rgba(255,106,26,.35)"); g.addColorStop(1, "rgba(255,106,26,0)");
+    g.addColorStop(0, "rgba(255,255,255,.22)"); g.addColorStop(1, "rgba(255,255,255,0)");
     c.beginPath(); c.moveTo(x(0), H);
     v.forEach((n, i) => c.lineTo(x(i), y(n)));
     c.lineTo(x(v.length - 1), H); c.closePath(); c.fillStyle = g; c.fill();
     c.beginPath(); v.forEach((n, i) => (i ? c.lineTo(x(i), y(n)) : c.moveTo(x(i), y(n))));
-    c.strokeStyle = "#ff8a3a"; c.lineWidth = 2; c.stroke();
-    c.fillStyle = "#e8b04b"; c.beginPath(); c.arc(x(v.length - 1), y(v[v.length - 1]), 4, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "#ffffff"; c.lineWidth = 2; c.stroke();
+    c.fillStyle = "#ffffff"; c.beginPath(); c.arc(x(v.length - 1), y(v[v.length - 1]), 4, 0, Math.PI * 2); c.fill();
   }
 
   /* =========================================================
