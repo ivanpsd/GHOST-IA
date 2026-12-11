@@ -117,3 +117,32 @@ def test_catalogo_entende_jeitos_diferentes():
     assert resolver_catalogo("mapa da rede")[0] == "mostrar o link neural da rede"
     assert resolver_catalogo("exportar os indicadores")[0] == "exportar indicadores"
     assert resolver_catalogo("Excel") is None
+
+
+# frases reais do log: pergunta/conversa não pode virar ação local
+@pytest.mark.parametrize("frase,esperado", [
+    ("Você é capaz de aprender uma skill?", "pergunta"),
+    ("Qual é a diferença entre o modo sombrio e o modo normal? Não entendi.", "pergunta"),
+    ("Você está saindo em um nível de wallpaper que eu coloquei?", "pergunta"),
+    ("Segue e me fala o que eles mandaram pra nós aí", "conversa"),
+    ("E passe uma reflexão sobre a vida.", "conversa"),
+    ("Abre o painel.", "comando"),
+    ("Modo Sombrio", "comando"),
+    ("Ativar o modo sombrio.", "comando"),
+    ("Ghost, pode abrir o Excel?", "comando"),
+    ("mapa da rede", "comando"),
+    ("manda mensagem para o Jorge dizendo que o servidor voltou e que ele pode testar", "comando"),
+    ("Quais são os equipamentos em rede atualmente?", "pergunta"),
+])
+def test_intencao_separa_ordem_de_pergunta(auto, frase, esperado):
+    assert auto.intencao(frase) == esperado
+
+
+def test_pergunta_sobre_skill_nao_comeca_gravacao(auto, monkeypatch):
+    automacoes = auto
+    chamado = []
+    monkeypatch.setattr(automacoes, "_tratar_demonstracao", lambda *a: chamado.append(1) or True)
+    monkeypatch.setattr(automacoes, "_tratar_skills", lambda *a: chamado.append(1) or True)
+    assert automacoes.executar("Você é capaz de aprender uma skill?", lambda t: None) is False
+    assert not chamado
+    assert automacoes.executar("você é capaz de aprender uma skill?", lambda t: None, direto=True) is True

@@ -1123,15 +1123,62 @@ def _tratar_ensino(texto, n, falar):
     return False
 
 
-def executar(texto, falar, _profundidade=0):
-    """Tenta resolver o comando localmente. Retorna True se executou algo; False para mandar à IA."""
+# -------------------------------------------------------------
+# INTENÇÃO: só ordem vira ação local. Pergunta e conversa vão para a IA (que entende e, se for ação, chama
+# o comando_ghost). Casos reais que motivaram: "você é capaz de aprender uma skill?" começava a gravar skill;
+# "qual a diferença entre o modo sombrio e o modo normal?" trocava a personalidade.
+# -------------------------------------------------------------
+VERBOS_ACAO = set("""
+abre abra abrir abri fecha feche fechar liga ligue ligar desliga desligue desligar ativa ative ativar desativa
+desative desativar manda mande mandar envia envie enviar escreve escreva escrever digita digite digitar aperta
+aperte apertar pressiona pressione clica clique clicar tira tire tirar grava grave gravar para pare parar mostra
+mostre mostrar toca toque tocar pesquisa pesquise pesquisar procura procure procurar busca busque buscar muda mude
+mudar troca troque trocar coloca coloque colocar aumenta aumente aumentar diminui diminua diminuir abaixa abaixe
+sobe suba salva salve salvar testa teste testar executa execute executar roda rode rodar inicia inicie iniciar
+minimiza minimize maximiza maximize volta volte voltar silencia silencie silenciar muta mute mutar desmuta pausa
+pause pausar cancela cancele cancelar esquece esqueca esquecer apaga apague apagar anota anote anotar agenda agende
+cria crie criar chama chame chamar encerra encerre encerrar reinicia reinicie reiniciar acorda acorde lembre lembra-me
+le leia ler responde responda copia copie cola cole seleciona selecione desfaz desfaca refaz refaca modo
+""".split())
+_PREFIXO_VOCATIVO = re.compile(r"^(?:(?:ghost|gost|goste|e|ei|oi|ola|entao|por favor|senhor|ai)\s+)+")
+_PEDIDO_EDUCADO = re.compile(r"^(?:voce\s+|vc\s+)?(?:pode|poderia|consegue|conseguiria|da pra|daria pra|tem como)"
+                             r"\s+(?:me\s+)?(?P<resto>.+)$")
+_INTERROGATIVA = re.compile(
+    r"^(?:qual|quais|como|quem|quando|onde|quanto|quantos|quantas|quanta|por que|porque|pq|o que|oque|que|sera|"
+    r"e verdade|existe|voce|vc|tu|tem como|da pra|eu posso|posso)\b")
+
+
+def intencao(texto):
+    """'comando' (ordem curta ou com verbo de ação), 'pergunta' ou 'conversa'. Função pura."""
+    n = _PREFIXO_VOCATIVO.sub("", normalizar(texto) + " ").strip()
+    palavras = n.split()
+    if not palavras:
+        return "conversa"
+    if palavras[0] in VERBOS_ACAO:
+        return "comando"
+    m = _PEDIDO_EDUCADO.match(n)                     # "pode abrir o excel?" é ordem educada
+    if m and m.group("resto").split()[0] in VERBOS_ACAO:
+        return "comando"
+    if "?" in texto or _INTERROGATIVA.match(n):
+        return "pergunta"
+    return "comando" if len(palavras) <= 5 else "conversa"
+
+
+def executar(texto, falar, _profundidade=0, direto=False):
+    """Tenta resolver o comando localmente. Retorna True se executou algo; False para mandar à IA.
+    direto=True: a própria IA pediu (comando_ghost) -> sem filtro de intenção."""
     n = normalizar(texto)
     if _tratar_pergunta(texto, n) or _tratar_confirmacao(n, falar) or _tratar_ensino(texto, n, falar):
         return True
     traduzido = traduzir_ensinado(n) if _profundidade == 0 else None
     if traduzido:
         print(f"\n[ENSINADO]: '{n}' -> '{traduzido}'")
-        return executar(traduzido, falar, 1)
+        return executar(traduzido, falar, 1, direto=True)
+    tipo = "comando" if direto else intencao(texto)
+    if tipo == "pergunta":                           # só respostas rápidas de leitura; o resto a IA explica
+        return _tratar_resumo(texto, n, falar) or _tratar_pessoas(texto, n, falar)
+    if tipo == "conversa":
+        return False
     return (
         _tratar_demonstracao(texto, n, falar)
         or _tratar_skills(texto, n, falar)

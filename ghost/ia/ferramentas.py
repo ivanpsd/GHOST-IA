@@ -341,7 +341,7 @@ def executar(nome, args, falar, pedir_confirmacao):
             achado = automacoes.resolver_catalogo(args.get("nome", ""), aproximado=False)
             if achado and achado[1]:                     # "Mapa da rede" não é programa: é tela do Ghost
                 print(f"\n[CATÁLOGO]: abrir_aplicativo '{args.get('nome')}' -> '{achado[0]}'")
-                if automacoes.executar(achado[0], falar):
+                if automacoes.executar(achado[0], falar, direto=True):
                     return f"aberto: {achado[0]}", False
             app, conf = apps.encontrar(args.get("nome", ""))
             if app and conf >= apps.CONFIANCA_MINIMA:
@@ -384,12 +384,12 @@ def executar(nome, args, falar, pedir_confirmacao):
         if nome == "comando_ghost":
             from ghost.automacao import automacoes
             frase = args.get("frase", "")
-            ok = automacoes.executar(frase, falar)
+            ok = automacoes.executar(frase, falar, direto=True)
             if not ok:                                   # a IA escreveu do jeito dela: tenta o catálogo
                 achado = automacoes.resolver_catalogo(frase)
                 if achado and "<" not in achado[0]:
                     print(f"\n[CATÁLOGO]: '{frase}' -> '{achado[0]}'")
-                    ok = automacoes.executar(achado[0], falar)
+                    ok = automacoes.executar(achado[0], falar, direto=True)
             if not ok:
                 from ghost.nucleo import painel
                 painel.contar("comando_nao_reconhecido")

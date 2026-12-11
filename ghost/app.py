@@ -510,8 +510,16 @@ SYSTEM_INSTRUCTION = (
     "olhar_tela para LER a tela (print é 'tirar print'); pesquisar_web para notícias, cotações e clima. "
     "A fala vem de reconhecimento de voz e pode ter palavras trocadas por som parecido ('goste' = 'Ghost'): "
     "interprete pela intenção, sem comentar. Use a SITUAÇÃO ATUAL abaixo para frases curtas ('e aí?', 'deu certo?', "
-    "'faz de novo')."
+    "'faz de novo'). "
+    "PERGUNTA SOBRE UMA FUNÇÃO ('você consegue X?', 'o que faz o modo Y?', 'qual a diferença entre...'): EXPLIQUE, "
+    "não execute. AMBÍGUO entre duas ações diferentes (qual janela fechar, qual contato, qual planilha): pergunte "
+    "em UMA frase curta oferecendo as opções, em vez de chutar."
 )
+
+ESCRITA = ("\n\nRESPOSTA ESCRITA (chat do painel/celular, não é voz): vale mais que o limite de frases do estilo: "
+           "até 6 frases, ou uma lista curta com '-' quando houver vários itens (aparelhos, e-mails, números). "
+           "Números e nomes exatos; o tom do estilo continua.")
+MAX_FRASES_ESCRITAS = 16
 
 def instrucao_completa(pergunta=""):
     """Personalidade + instrução fixa (com o catálogo de comandos) + só os fatos ligados à pergunta."""
@@ -521,7 +529,8 @@ def instrucao_completa(pergunta=""):
     estilo = PERSONALIDADES.get(nome, PERSONALIDADES[ESTILO_PADRAO]) + ("" if nome == "objetivo" else CARATER)
     return (estilo + SYSTEM_INSTRUCTION.format(catalogo=automacoes.catalogo_texto())
             + f"\n\nAGORA: {dias[agora.weekday()]}, {agora:%d/%m/%Y %H:%M} (horário de Brasília)."
-            + memoria.texto_para_prompt(pergunta) + pessoas.texto_para_prompt() + contexto.texto_para_prompt())
+            + memoria.texto_para_prompt(pergunta) + pessoas.texto_para_prompt() + contexto.texto_para_prompt()
+            + (ESCRITA if canal.atual() is not None else ""))
 
 FIM_DE_FRASE = re.compile(r'[.!?…](?=\s)')
 
@@ -779,7 +788,7 @@ def processar_resposta_em_tempo_real(comando, t_inicio=None):
     # IA em streaming: cada frase vai para a voz assim que fica pronta
     t0 = t_inicio or time.perf_counter()
     primeira = []
-    filtro = FiltroFala(MAX_FRASES_FALADAS)      # trava contra a IA "em loop" (mesma pergunta várias vezes)
+    filtro = FiltroFala(MAX_FRASES_ESCRITAS if canal.atual() is not None else MAX_FRASES_FALADAS)  # trava anti-loop
 
     def ao_receber_frase(frase):
         frase = filtro.aceitar(frase)
