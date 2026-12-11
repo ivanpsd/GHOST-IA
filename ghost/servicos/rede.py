@@ -1202,6 +1202,7 @@ def texto_impressoras():
 # =============================================================
 ARQ_OUI = caminhos.dado("oui.json")
 URL_OUI = "https://standards-oui.ieee.org/oui/oui.txt"
+URL_OUI_RESERVA = "https://www.wireshark.org/download/automated/data/manuf"   # mesma informação, outro formato
 ARQ_PRESENCA = caminhos.dado("rede_presenca.jsonl")
 ARQ_AUDITORIA = caminhos.dado("rede_auditoria.json")
 PRESENCA_DIAS = 30
@@ -1245,17 +1246,34 @@ def ler_oui(texto):
     return tabela
 
 
+def ler_manuf(texto):
+    """Lista do Wireshark ('00:00:0C\tCisco\tCisco Systems, Inc') -> {'00000c': 'Cisco Systems, Inc'} (função pura).
+    Só prefixos de 24 bits (os de /28 e /36 ficam de fora: são raros)."""
+    tabela = {}
+    for linha in texto.splitlines():
+        partes = linha.split("\t")
+        if len(partes) >= 2 and re.fullmatch(r"[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}", partes[0].strip()):
+            tabela[partes[0].replace(":", "").lower()] = (partes[2] if len(partes) > 2 else partes[1]).strip()[:60]
+    return tabela
+
+
 def _baixar_oui():
     import urllib.request
+    erros = []
     try:
-        with urllib.request.urlopen(URL_OUI, timeout=60) as r:
-            tabela = ler_oui(r.read().decode("utf-8", "replace"))
-        if len(tabela) > 1000:
-            arquivo.salvar_json(ARQ_OUI, tabela, indent=None)
-            _oui["dados"] = tabela
-            print(f"\n[REDE]: lista de fabricantes atualizada ({len(tabela)} prefixos).")
-    except Exception as e:
-        print(f"\n[REDE]: não consegui baixar a lista de fabricantes ({e.__class__.__name__}); tento depois.")
+        for url, ler in ((URL_OUI, ler_oui), (URL_OUI_RESERVA, ler_manuf)):
+            try:
+                pedido = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+                with urllib.request.urlopen(pedido, timeout=60) as r:
+                    tabela = ler(r.read().decode("utf-8", "replace"))
+                if len(tabela) > 1000:
+                    arquivo.salvar_json(ARQ_OUI, tabela, indent=None)
+                    _oui["dados"] = tabela
+                    print(f"\n[REDE]: lista de fabricantes atualizada ({len(tabela)} prefixos).")
+                    return
+            except Exception as e:
+                erros.append(e.__class__.__name__)
+        print(f"\n[REDE]: não consegui baixar a lista de fabricantes ({', '.join(erros)}); tento depois.")
     finally:
         _oui["baixando"] = False
 

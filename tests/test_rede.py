@@ -257,3 +257,8 @@ def test_auditoria_ajusta_risco_pelo_tipo():
     assert [x["porta"] for x in rede.achados_de(a, [9100, 80], "impressora")] == [80]
     assert rede.achados_de(a, [80], "camera")[0]["nivel"] == "medio"
     assert rede.achados_de(a, [445], "servidor")[0]["nivel"] == "baixo"
+
+
+def test_fabricante_pela_lista_reserva_do_wireshark():
+    t = rede.ler_manuf("# comentário\n00:00:0C\tCisco\tCisco Systems, Inc\nD8:36:5F\tIntelbr\tIntelbras\n00:1B:C5:00:00/36\tX\tY\n")
+    assert t == {"00000c": "Cisco Systems, Inc", "d8365f": "Intelbras"}
